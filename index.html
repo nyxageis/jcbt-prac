@@ -1,0 +1,2980 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#2a6b5d"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+
+<title>J-CBT-Prac</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@500..700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one working column. Setup is a ruled register (mode, topics, years, length); the quiz is a question card over a JAMB-style numbered palette; results lead with the score and a to-scale topic breakdown. */
+:root {
+  --sky: #d7e6ea;
+  --bg: #e6eee4;
+  --surface: #f8faf6;
+  --surface-2: #edf3ea;
+  --ink: #1b2a26;
+  --ink-2: #455a52;
+  --line: #c3d2c4;
+  --accent: #2a6b5d;
+  --accent-ink: #ffffff;
+  --accent-soft: #d6e9e1;
+  --good: #25733f;
+  --good-soft: #d8ecda;
+  --bad: #ad3f29;
+  --bad-soft: #f5dfd7;
+  --hill-far: #c6d9d0;
+  --hill-mid: #aec8ba;
+  --hill-near: #94b4a1;
+  --tree: #6f947f;
+  --sun: #f2d78a;
+  --halo: 0.3;
+  --shadow: rgba(27, 42, 38, 0.12);
+  --font-display: "Lexend", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --radius: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --sky: #16282d; --bg: #0f1c1c; --surface: #172726; --surface-2: #1c302e; --ink: #e3eee8; --ink-2: #a2b9b0;
+    --line: #2d4744; --accent: #7fc7b2; --accent-ink: #0b1917; --accent-soft: #1d3b37;
+    --good: #70d092; --good-soft: #16342a; --bad: #f2967a; --bad-soft: #3c211a;
+    --hill-far: #1b3436; --hill-mid: #20403f; --hill-near: #274c48; --tree: #1a3a37; --sun: #d9deea; --halo: 0.14; --shadow: rgba(0, 0, 0, 0.4);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --sky: #16282d; --bg: #0f1c1c; --surface: #172726; --surface-2: #1c302e; --ink: #e3eee8; --ink-2: #a2b9b0;
+  --line: #2d4744; --accent: #7fc7b2; --accent-ink: #0b1917; --accent-soft: #1d3b37;
+  --good: #70d092; --good-soft: #16342a; --bad: #f2967a; --bad-soft: #3c211a;
+  --hill-far: #1b3436; --hill-mid: #20403f; --hill-near: #274c48; --tree: #1a3a37; --sun: #d9deea; --halo: 0.14; --shadow: rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.55;
+  padding-block: 20px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { width: 100%; max-width: 920px; margin: 0 auto; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.15; }
+p { margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+sub, sup { font-size: 0.72em; line-height: 0; position: relative; vertical-align: baseline; }
+sub { top: 0.3em; }
+sup { top: -0.45em; }
+.nuc { display: inline-flex; flex-direction: column; vertical-align: middle; line-height: 0.95; font-size: 0.72em; text-align: right; margin-right: 1px; }
+.nuc sup, .nuc sub { top: 0; font-size: 1em; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* ---------- shared controls ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 18px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--surface); font-weight: 600; transition: background 0.12s, border-color 0.12s;
+}
+.btn:hover:not(:disabled) { border-color: var(--ink-2); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover:not(:disabled) { filter: brightness(1.08); border-color: var(--accent); }
+.btn.ghost { background: transparent; }
+.btn.small { min-height: 36px; padding: 0 12px; font-size: 14px; }
+.link { background: none; border: 0; padding: 4px 0; color: var(--accent); font-weight: 600; font-size: 14px; }
+.link:hover { text-decoration: underline; }
+.muted { color: var(--ink-2); }
+
+/* ---------- setup ---------- */
+.masthead { display: flex; flex-direction: column; gap: 8px; padding-bottom: 20px; }
+.masthead h1 { font-size: clamp(2rem, 6vw, 3rem); font-weight: 800; letter-spacing: -0.02em; }
+.masthead .stats { font-family: var(--font-mono); font-size: 13px; color: var(--ink-2); }
+.masthead .lede { max-width: 56ch; color: var(--ink-2); }
+.block { border-top: 1px solid var(--line); padding-block: 22px; display: flex; flex-direction: column; gap: 14px; }
+.block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.block-head h2 { font-size: 1.15rem; font-weight: 700; }
+.block-head .tools { display: flex; gap: 16px; }
+
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.mode { position: relative; }
+.mode input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.mode label {
+  display: flex; flex-direction: column; gap: 4px; height: 100%; padding: 14px 16px;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); cursor: pointer;
+}
+.mode label strong { font-family: var(--font-display); font-size: 1.05rem; }
+.mode label span { font-size: 14px; color: var(--ink-2); }
+.mode input:checked + label { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.mode input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+[hidden] { display: none !important; }
+.timerow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.timerow > label[for="time-min"] { font-weight: 600; }
+.timerow input[type="number"], .timerow input.numbox { width: 104px; min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-family: var(--font-mono); font-size: 16px; }
+.timerow input[type="number"]:disabled, .timerow input.numbox:disabled { opacity: 0.45; }
+.timerow .unit { color: var(--ink-2); font-size: 14px; }
+.check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; color: var(--ink-2); cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
+
+.years { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 6px; }
+.year {
+  min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface);
+  font-family: var(--font-mono); font-size: 13px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15;
+}
+.year small { font-size: 10px; color: var(--ink-2); }
+.year:disabled { background: transparent; border-style: dashed; color: var(--ink-2); opacity: 0.6; cursor: default; }
+.year[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.year[aria-pressed="true"] small { color: var(--accent-ink); }
+.note { font-size: 14px; color: var(--ink-2); max-width: 68ch; }
+.progline { font-weight: 600; }
+.progblock .bar { flex: none; width: 100%; height: 8px; }
+.rangerow { flex-wrap: nowrap; }
+.rangerow label.rl { font-weight: 600; }
+.timerow.rangerow input.numbox { width: 92px; min-width: 0; }
+.rangemsg { font-size: 14px; color: var(--ink-2); min-height: 1.4em; }
+.rangemsg.err { color: var(--bad); }
+.chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+.resetrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); flex-wrap: wrap; }
+.seg button { min-height: 44px; min-width: 64px; padding: 0 16px; border: 0; background: transparent; font-family: var(--font-mono); font-weight: 500; border-right: 1px solid var(--line); }
+.seg button:last-child { border-right: 0; }
+.block > .seg { align-self: flex-start; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+
+.startbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 22px; }
+.startbar .summary { font-size: 14px; color: var(--ink-2); }
+.startbar .btn { min-width: 200px; min-height: 52px; font-size: 1.05rem; }
+
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.msg { font-size: 14px; }
+.msg.ok { color: var(--good); }
+.msg.err { color: var(--bad); }
+
+/* ---------- quiz ---------- */
+.topbar {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding-block: 10px;
+}
+.topbar .where { text-align: center; font-family: var(--font-mono); font-size: 14px; }
+.topbar .clock { font-family: var(--font-mono); font-size: 18px; font-weight: 500; min-width: 64px; text-align: right; }
+.topbar .clock.low { color: var(--bad); }
+.progress { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.progress i { display: block; height: 100%; background: var(--accent); }
+
+.qcard { margin-top: 16px; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); display: flex; flex-direction: column; gap: 16px; }
+.qmeta { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); }
+.qmeta .tag { font-family: var(--font-mono); }
+.qtext { font-size: 1.12rem; line-height: 1.6; white-space: pre-line; max-width: 70ch; }
+.options { display: flex; flex-direction: column; gap: 10px; }
+.opt {
+  display: flex; align-items: flex-start; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; min-height: 52px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--surface); transition: background 0.12s, border-color 0.12s;
+}
+.opt:hover:not(:disabled) { border-color: var(--ink-2); }
+.opt .letter { flex: none; width: 28px; height: 28px; border: 1.5px solid var(--ink-2); border-radius: 6px; display: grid; place-items: center; font-family: var(--font-mono); font-weight: 500; font-size: 14px; }
+.opt .text { flex: 1; min-width: 0; padding-top: 2px; overflow-wrap: anywhere; }
+.opt.picked { border-color: var(--accent); background: var(--accent-soft); }
+.opt.picked .letter { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.opt.right { border-color: var(--good); background: var(--good-soft); }
+.opt.right .letter { background: var(--good); border-color: var(--good); color: var(--bg); }
+.opt.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.opt.wrong .letter { background: var(--bad); border-color: var(--bad); color: var(--bg); }
+.opt:disabled { cursor: default; }
+.mark { flex: none; font-size: 13px; font-weight: 600; padding-top: 4px; }
+.opt.right .mark { color: var(--good); }
+.opt.wrong .mark { color: var(--bad); }
+
+.feedback { border-radius: 8px; padding: 12px 14px; background: var(--surface-2); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.feedback .verdict { font-weight: 700; }
+.feedback .verdict.good { color: var(--good); }
+.feedback .verdict.bad { color: var(--bad); }
+.feedback p { max-width: 68ch; }
+
+.navrow { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.navrow .right { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.palette-wrap { margin-top: 24px; display: flex; flex-direction: column; gap: 10px; }
+.palette-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.palette-head h2 { font-size: 1rem; }
+.palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px; }
+.pal { min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font-family: var(--font-mono); font-size: 13px; padding: 0; }
+.pal.answered { background: var(--accent-soft); border-color: var(--accent); }
+.pal.right { background: var(--good-soft); border-color: var(--good); color: var(--good); }
+.pal.wrong { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+.pal.now { box-shadow: 0 0 0 2px var(--ink); }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--surface); border: 1px solid var(--line); }
+.legend .l-ans::before { background: var(--accent-soft); border-color: var(--accent); }
+.legend .l-right::before { background: var(--good-soft); border-color: var(--good); }
+.legend .l-wrong::before { background: var(--bad-soft); border-color: var(--bad); }
+
+.datasheet { margin-top: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); display: flex; flex-direction: column; gap: 10px; }
+.datasheet h3 { font-size: 1rem; }
+.datasheet dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px 14px; font-size: 14px; }
+.datasheet dl div { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px dotted var(--line); }
+.datasheet dt { font-weight: 600; }
+.datasheet dd { margin: 0; font-family: var(--font-mono); }
+.datasheet .consts { font-size: 14px; display: flex; flex-direction: column; gap: 2px; }
+
+.confirm { margin-top: 12px; padding: 14px 16px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--accent-soft); display: flex; flex-direction: column; gap: 10px; }
+
+/* ---------- results ---------- */
+.scorehead { display: flex; flex-direction: column; gap: 6px; padding-block: 8px 20px; }
+.scorehead .big { font-family: var(--font-display); font-weight: 800; font-size: clamp(3rem, 12vw, 5rem); line-height: 1; letter-spacing: -0.03em; }
+.scorehead .big small { font-size: 0.45em; font-weight: 600; color: var(--ink-2); letter-spacing: 0; }
+.scorehead .facts { display: flex; gap: 8px 22px; flex-wrap: wrap; font-size: 14px; color: var(--ink-2); }
+.scorehead .facts b { color: var(--ink); font-family: var(--font-mono); font-weight: 500; }
+.breakdown { display: flex; flex-direction: column; gap: 12px; }
+.brow { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 2fr) 56px; gap: 12px; align-items: center; font-size: 14px; }
+.brow .bar { height: 10px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
+.brow .bar i { display: block; height: 100%; background: var(--accent); }
+.brow .val { text-align: right; font-family: var(--font-mono); }
+.reviewlist { display: flex; flex-direction: column; gap: 16px; }
+.rv { padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); display: flex; flex-direction: column; gap: 14px; scroll-margin-top: 80px; }
+.pill { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; font-family: var(--font-mono); }
+.pill.right { background: var(--good-soft); color: var(--good); }
+.pill.wrong { background: var(--bad-soft); color: var(--bad); }
+.pill.skip { background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--line); }
+
+/* ---------- subjects and topics ---------- */
+.tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); }
+.tab {
+  flex: none; min-height: 48px; padding: 0 14px; border: 0; border-bottom: 3px solid transparent; background: transparent;
+  display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2);
+  font-family: var(--font-display); font-weight: 700; font-size: 1.05rem;
+}
+.tab small { font-family: var(--font-mono); font-size: 12px; font-weight: 500; padding: 1px 7px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line); }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.tab[aria-selected="true"] small { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); }
+.panel { display: flex; flex-direction: column; }
+.tlist { display: flex; flex-direction: column; gap: 8px; }
+.trow {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name go" "meta go"; align-items: center;
+  column-gap: 12px; row-gap: 2px; width: 100%; min-height: 60px; padding: 10px 16px; text-align: left;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
+}
+.trow:hover { border-color: var(--ink-2); }
+.trow .tname { grid-area: name; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.trow .tmeta { grid-area: meta; font-family: var(--font-mono); font-size: 13px; color: var(--ink-2); }
+.trow .go { grid-area: go; font-size: 1.6rem; line-height: 1; color: var(--accent); }
+.trow.mix { background: var(--accent-soft); border-color: var(--accent); }
+.trow.has-prog { grid-template-areas: "name go" "meta go" "prog go"; }
+.trow .tprog { grid-area: prog; display: flex; align-items: center; gap: 10px; margin-top: 6px; font-family: var(--font-mono); font-size: 12px; color: var(--ink-2); }
+.bar { display: block; flex: 1 1 auto; min-width: 40px; height: 5px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 99px; background: var(--good); }
+.ptext { flex: none; }
+.empty { padding: 18px 16px; border: 1px dashed var(--line); border-radius: var(--radius); color: var(--ink-2); max-width: 60ch; }
+details.group { border-top: 1px solid var(--line); padding-block: 14px; }
+details.group > summary { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 44px; cursor: pointer; list-style: none; font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; }
+details.group > summary::-webkit-details-marker { display: none; }
+details.group > summary::before { content: "+"; width: 18px; font-family: var(--font-mono); color: var(--accent); }
+details.group[open] > summary::before { content: "\2013"; }
+details.group > summary span:first-child { flex: 1 1 auto; min-width: 0; }
+details.group > summary .muted { font-family: var(--font-mono); font-size: 13px; font-weight: 400; }
+details.group .tlist { margin-top: 12px; }
+.errbox { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 16px; border: 1px solid var(--bad); border-radius: var(--radius); background: var(--bad-soft); }
+.back { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; }
+.masthead.compact h1 { font-size: clamp(1.5rem, 4.5vw, 2.1rem); }
+.startbar .summary.err { color: var(--bad); }
+
+/* ---------- passages, diagrams and worked answers ---------- */
+.passage { max-width: 70ch; padding: 14px 16px; border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; background: var(--surface-2); font-size: 0.98rem; white-space: pre-line; }
+.qimg { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.feedback .worked { white-space: pre-line; }
+
+@media (max-width: 640px) {
+  .modes { grid-template-columns: 1fr; }
+  .brow { grid-template-columns: 1fr 48px; }
+  .brow .bar { grid-column: 1 / -1; grid-row: 2; }
+  .brow .val { grid-row: 1; grid-column: 2; }
+  .qcard { padding: 16px; }
+  .startbar .btn { width: 100%; }
+  .topbar .where { font-size: 13px; }
+}
+/* ---------- notes and AI dock (lives outside #app, so it stays through every screen) ---------- */
+.dock-fabs { position: fixed; z-index: 20; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 10px; }
+.dock-fab {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px; border-radius: 99px;
+  border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 600;
+  box-shadow: 0 4px 14px var(--shadow);
+}
+.dock-fab.calc-fab { background: var(--surface); color: var(--ink); border-color: var(--line); }
+.dock-fab svg { flex: none; }
+.dock-fab:hover { filter: brightness(1.08); }
+.dock-count { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: var(--accent-ink); color: var(--accent); font-family: var(--font-mono); font-size: 12px; font-weight: 500; display: inline-grid; place-items: center; }
+.dock-panel {
+  position: fixed; z-index: 30; top: 0; right: 0; bottom: 0; width: min(460px, 100%);
+  display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px);
+  background: var(--surface); border-left: 1px solid var(--line); box-shadow: -8px 0 24px var(--shadow);
+}
+.dock-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px 0 8px; border-bottom: 1px solid var(--line); }
+.dtabs { display: flex; gap: 2px; }
+.dtab { min-height: 46px; padding: 0 12px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--ink-2); display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-display); font-weight: 700; font-size: 1rem; }
+.dtab small { font-family: var(--font-mono); font-size: 12px; font-weight: 500; padding: 1px 7px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line); }
+.dtab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.dview { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.dscroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; overscroll-behavior: contain; }
+.dock-panel .note { max-width: none; }
+.dscroll > * { flex-shrink: 0; }
+.dock-panel select, .dock-panel input[type="search"], .dock-panel textarea {
+  width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: 16px;
+}
+.dock-panel textarea { resize: vertical; line-height: 1.45; }
+.dock-panel .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dock-panel .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.dock-panel .seg button { min-height: 36px; min-width: 0; padding: 0 12px; font-family: var(--font-body); font-size: 14px; }
+
+.md p { margin: 0 0 8px; overflow-wrap: anywhere; }
+.md p:last-child, .md ul:last-child, .md ol:last-child { margin-bottom: 0; }
+.md ul, .md ol { margin: 0 0 8px; padding-left: 22px; }
+.md li { margin-bottom: 3px; overflow-wrap: anywhere; }
+.md h4 { margin: 10px 0 4px; font-family: var(--font-display); font-size: 1rem; line-height: 1.25; }
+.md h4:first-child { margin-top: 0; }
+.md code { font-family: var(--font-mono); font-size: 0.92em; padding: 0 4px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--line); }
+.md hr { border: 0; border-top: 1px solid var(--line); margin: 10px 0; }
+
+.ncard { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.nmeta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 12px; color: var(--ink-2); }
+.nkind { font-family: var(--font-mono); font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+.nkind.k-ai { background: var(--accent-soft); border-color: var(--accent); }
+.nkind.k-summary { background: var(--good-soft); border-color: var(--good); }
+.nsrc { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.ndate { margin-left: auto; }
+.nask { font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
+.nbody { font-size: 15px; }
+.nact { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.nact .link { min-height: 32px; }
+.nact .danger { color: var(--bad); }
+.sumbox { border: 1px solid var(--good); border-radius: 10px; background: var(--good-soft); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.sumbox h3 { font-size: 1rem; }
+
+.alog { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; overscroll-behavior: contain; }
+.amsg.user { align-self: flex-end; max-width: 90%; padding: 8px 12px; border-radius: 12px 12px 2px 12px; background: var(--accent-soft); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; }
+.amsg.bot { align-self: stretch; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); font-size: 15px; display: flex; flex-direction: column; gap: 8px; }
+.amsg .thinking { color: var(--ink-2); font-style: italic; }
+.amsg .nact { margin-top: 2px; }
+.achips { display: flex; flex-wrap: wrap; gap: 8px; }
+.achip { min-height: 40px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--surface); text-align: left; font-size: 14px; }
+.achip:hover { border-color: var(--accent); }
+.composer { display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: var(--surface); }
+.composer textarea { flex: 1 1 auto; min-height: 44px; max-height: 140px; resize: none; }
+.composer .btn { min-height: 44px; }
+.ahead { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 0; }
+
+.fbtools { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 2px; }
+.fbtools .link { min-height: 36px; }
+.link:disabled { color: var(--good); cursor: default; text-decoration: none; }
+
+.sel-bubble { position: fixed; z-index: 40; min-height: 40px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--ink); background: var(--ink); color: var(--bg); font-weight: 600; font-size: 14px; box-shadow: 0 4px 14px var(--shadow); }
+.toast { position: fixed; z-index: 50; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom, 0px)); max-width: calc(100% - 32px); display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-radius: 10px; background: var(--ink); color: var(--bg); font-size: 14px; box-shadow: 0 4px 14px var(--shadow); }
+.toast button { background: none; border: 0; padding: 4px 0; color: inherit; font-weight: 700; text-decoration: underline; min-height: 32px; }
+@media (min-width: 1100px) { body.dock-open { padding-right: 476px; } }
+@media (max-width: 640px) {
+  body { padding-bottom: 96px; }
+  .dock-fab { min-height: 52px; min-width: 52px; padding: 0 14px; justify-content: center; gap: 6px; }
+  .dock-label { display: none; }
+  .dock-panel .two { grid-template-columns: 1fr; }
+  .dtab { padding: 0 9px; }
+}
+body.dock-open #dock-fab { display: none; }
+@media (max-width: 1099px) { body.dock-open .dock-fabs { display: none; } }
+@media (min-width: 1100px) { body.dock-open .dock-fabs { right: 492px; } }
+
+/* ---------- notes sections ---------- */
+.secs { display: flex; width: 100%; }
+.secs button { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: var(--font-body); font-weight: 600; }
+.secs button small { font-size: 12px; padding: 0 7px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line); color: var(--ink); }
+.secs button[aria-pressed="true"] small { background: var(--accent-ink); border-color: var(--accent-ink); color: var(--accent); }
+.stack { display: flex; flex-direction: column; gap: 10px; }
+.jotbox { display: flex; flex-direction: column; gap: 8px; }
+.dock-panel .two.one { grid-template-columns: 1fr; }
+.nsel { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-size: 13px; color: var(--ink); cursor: pointer; }
+.nsel input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.ncard.selected { border-color: var(--accent); background: var(--accent-soft); }
+
+/* ---------- calculator ---------- */
+.calc { position: fixed; z-index: 25; width: min(344px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 0 10px 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: 0 14px 36px -10px var(--shadow), 0 2px 6px var(--shadow); outline: none; touch-action: manipulation; }
+.calc-head { display: flex; align-items: center; gap: 8px; padding-top: 8px; cursor: grab; touch-action: none; user-select: none; }
+.calc-head strong { font-family: var(--font-display); font-size: 1rem; margin-right: auto; }
+.calc-head .seg button { min-height: 32px; min-width: 0; padding: 0 10px; font-family: var(--font-body); font-size: 12px; font-weight: 600; }
+.calc-x { width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); font-size: 16px; }
+.calc-x:hover { background: var(--surface-2); }
+.calc-screen { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 88px; padding: 8px 12px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); text-align: right; }
+.calc-flags { position: absolute; left: 10px; top: 6px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-2); white-space: pre; }
+.calc-expr { min-height: 22px; font-size: 14px; color: var(--ink-2); white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+.calc-expr::-webkit-scrollbar { display: none; }
+.calc-out { font-size: 30px; line-height: 1.2; color: var(--ink-2); white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+.calc-out.final { color: var(--ink); font-weight: 500; }
+.calc-out.err { color: var(--bad); font-size: 16px; line-height: 1.8; }
+.calc-grid { display: grid; gap: 6px; }
+.calc-std { grid-template-columns: repeat(20, 1fr); }
+.calc-sci { grid-template-columns: repeat(5, 1fr); }
+.ckey { grid-column: span 5; min-height: 46px; padding: 0; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink); font-family: var(--font-mono); font-size: 18px; font-weight: 600; }
+.ckey:hover { border-color: var(--accent); }
+.ckey:active { background: var(--surface-2); }
+.ckey.five { grid-column: span 4; }
+.ckey.fn { background: var(--surface-2); font-size: 15px; font-weight: 500; }
+.ckey.mem { min-height: 38px; background: transparent; color: var(--ink-2); font-size: 13px; font-weight: 500; }
+.ckey.op { background: var(--accent-soft); border-color: var(--accent); font-size: 20px; }
+.ckey.eq { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-size: 22px; }
+.calc-sci .ckey { grid-column: span 1; min-height: 40px; font-size: 14px; }
+.calc-sci .ckey.deg { grid-column: span 2; }
+@media (max-width: 640px) { .ckey { min-height: 44px; } .calc-sci .ckey { min-height: 40px; } }
+/* ---------- landscape theme: calm hills, soft greens, one quiet accent ---------- */
+body::before { background: var(--sky); }
+.scenery { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(var(--sky) 0, var(--sky) 90px, var(--bg) 60vh); }
+.scenery-hills { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: clamp(96px, 18vh, 190px); opacity: 0.9; }
+.hill-far { fill: var(--hill-far); }
+.hill-mid { fill: var(--hill-mid); }
+.hill-near { fill: var(--hill-near); }
+.tree { fill: var(--tree); }
+.sun { fill: var(--sun); }
+.sun-halo { fill: var(--sun); opacity: var(--halo); }
+.wrap { position: relative; z-index: 1; }
+.topbar { background: var(--sky); }
+h1, h2, h3 { letter-spacing: -0.005em; }
+.masthead h1 { font-weight: 600; letter-spacing: -0.01em; }
+.scorehead .big { font-weight: 600; letter-spacing: -0.02em; }
+.masthead.scene { position: relative; overflow: hidden; isolation: isolate; border: 1px solid var(--line); border-radius: 16px; padding: 26px 24px 100px; margin-bottom: 14px; background: linear-gradient(var(--sky), var(--bg)); }
+.scene-art { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.qcard, .rv, .trow, .datasheet, .mode label, .passage { box-shadow: 0 1px 2px var(--shadow); }
+.qcard, .rv { box-shadow: 0 1px 2px var(--shadow), 0 10px 24px -16px var(--shadow); }
+.trow:hover { border-color: var(--accent); }
+.tab[aria-selected="true"] { border-bottom-color: var(--accent); }
+.block { border-top-color: var(--line); }
+@supports (color: color-mix(in srgb, red, blue)) {
+  ::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); color: inherit; }
+}
+@media (max-width: 640px) {
+  .masthead.scene { padding: 20px 18px 108px; border-radius: 14px; }
+  .scene-art { top: auto; height: 124px; }
+  .scene-art .sun, .scene-art .sun-halo { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+
+/* ---------- accounts and admin ---------- */
+body.locked .dock-fabs, body.locked .dock-panel, body.locked .calc, body.locked .sel-bubble { display: none !important; }
+body.no-ai #dtab-ai, body.no-ai #sum-tools, body.no-ai #sum-box, body.no-ai .nsel { display: none !important; }
+.lockform { display: flex; flex-direction: column; gap: 10px; max-width: 420px; }
+.lockform label { font-weight: 600; }
+.lockform label.check { font-weight: 400; }
+.lockform .link { align-self: flex-start; min-height: 44px; }
+.field { min-height: 48px; width: 100%; max-width: 520px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; }
+.field.area { padding: 10px 12px; min-height: 120px; resize: vertical; }
+.field.file { padding: 10px 12px; }
+.acct { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; margin-bottom: 10px; position: relative; z-index: 1; }
+.acct .who { margin-right: auto; overflow-wrap: anywhere; }
+.verify { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; margin-bottom: 10px; border: 1px dashed var(--line); border-radius: 8px; background: var(--surface); }
+.stack.top { gap: 0; }
+.person { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); overflow-wrap: anywhere; }
+.small-text { font-size: 13px; }
+.switch[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.fbtext { white-space: pre-wrap; }
+.credit { font-size: 13px; color: var(--ink-2); margin-top: 18px; max-width: 68ch; position: relative; z-index: 1; }
+.watermark { position: fixed; inset: 0; z-index: 15; pointer-events: none; opacity: 0.16; }
+</style>
+<div id="app"></div>
+<script src="config.js"></script>
+<script>
+/* ---------- small helpers ---------- */
+const $ = (s, r) => (r || document).querySelector(s);
+function el(tag, props, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === "class") n.className = v;
+    else if (k === "text") n.textContent = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (v === true) n.setAttribute(k, "");
+    else if (v !== false && v != null) n.setAttribute(k, v);
+  }
+  for (const c of kids.flat(Infinity)) {
+    if (c == null || c === false) continue;
+    n.append(c.nodeType ? c : document.createTextNode(String(c)));
+  }
+  return n;
+}
+
+/* ---------- science text: ₂ → <sub>, ²⁺ → <sup>, ²³⁸₉₂U → stacked nuclide ---------- */
+const SUB_FROM = "₀₁₂₃₄₅₆₇₈₉₊₋ₙ", SUB_TO = "0123456789+−n";
+const SUP_FROM = "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻", SUP_TO = "0123456789+−";
+const mapChars = (s, from, to) => Array.from(s, (c) => to[from.indexOf(c)]).join("");
+const CHEM_RE = /([⁰¹²³⁴⁵⁶⁷⁸⁹]+)([₀₁₂₃₄₅₆₇₈₉]+)|([⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]+)|([₀₁₂₃₄₅₆₇₈₉₊₋ₙ]+)/g;
+function chem(text) {
+  text = String(text == null ? "" : text);
+  const frag = document.createDocumentFragment();
+  let last = 0, m;
+  CHEM_RE.lastIndex = 0;
+  while ((m = CHEM_RE.exec(text))) {
+    if (m.index > last) frag.append(text.slice(last, m.index));
+    if (m[1]) {
+      frag.append(el("span", { class: "nuc" },
+        el("sup", { text: mapChars(m[1], SUP_FROM, SUP_TO) }),
+        el("sub", { text: mapChars(m[2], SUB_FROM, SUB_TO) })));
+    } else if (m[3]) {
+      frag.append(el("sup", { text: mapChars(m[3], SUP_FROM, SUP_TO) }));
+    } else {
+      frag.append(el("sub", { text: mapChars(m[4], SUB_FROM, SUB_TO) }));
+    }
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) frag.append(text.slice(last));
+  return frag;
+}
+
+/* ---------- inline markup for English and other subjects: {u}underline{/u}  {b}bold{/b}  {i}italic{/i} ----------
+   Everything between the tags still gets the sub/superscript treatment above. */
+function rich(text) {
+  text = String(text == null ? "" : text);
+  const frag = document.createDocumentFragment();
+  const tagFor = { u: "u", b: "strong", i: "em" };
+  const stack = [frag], open = [];
+  const re = /\{(\/?)([ubi])\}/g;
+  let last = 0, m;
+  while ((m = re.exec(text))) {
+    if (m.index > last) stack[stack.length - 1].append(chem(text.slice(last, m.index)));
+    if (!m[1]) { const n = document.createElement(tagFor[m[2]]); stack[stack.length - 1].append(n); stack.push(n); open.push(m[2]); }
+    else if (open.length && open[open.length - 1] === m[2]) { stack.pop(); open.pop(); }
+    else stack[stack.length - 1].append(m[0]);
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) stack[stack.length - 1].append(chem(text.slice(last)));
+  return frag;
+}
+
+/* ---------- randomness ---------- */
+function rnd(n) {
+  try {
+    const a = new Uint32Array(1), lim = Math.floor(0x100000000 / n) * n;
+    let x;
+    do { crypto.getRandomValues(a); x = a[0]; } while (x >= lim);
+    return x % n;
+  } catch (e) { return Math.floor(Math.random() * n); }
+}
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+/* ---------- per-viewer storage (a convenience only; the page works without it) ---------- */
+const KEYS = { prefs: "jambcbt.prefs.v2", hist: "jambcbt.hist.v1", prog: "jambcbt.prog.v1", notes: "jambcbt.notes.v1", notesDel: "jambcbt.notes.del.v1", notesDirty: "jambcbt.notes.dirty.v1", notesSynced: "jambcbt.notes.synced.v1" };
+function load(key, fallback) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; }
+}
+function save(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); return true; } catch (e) { return false; }
+}
+function noteResult(topicId, pct) {
+  const h = load(KEYS.hist, {});
+  const old = h[topicId] || {};
+  h[topicId] = { last: pct, best: Math.max(old.best || 0, pct), n: (old.n || 0) + 1 };
+  save(KEYS.hist, h);
+}
+
+/* Progress: the question numbers of each topic that have been answered at least once on this device.
+   A question counts as done the moment it is answered, even if the quiz is then abandoned.
+   Kept in memory as well as in storage, so it still works in a session where storage is blocked. */
+let PROG = null;
+function progAll() {
+  if (PROG) return PROG;
+  PROG = {};
+  const raw = load(KEYS.prog, {});
+  if (raw && typeof raw === "object") Object.keys(raw).forEach((k) => {
+    if (Array.isArray(raw[k])) PROG[k] = new Set(raw[k].filter((x) => Number.isInteger(x) && x > 0));
+  });
+  return PROG;
+}
+function progSave() {
+  const out = {};
+  Object.keys(PROG).forEach((k) => { if (PROG[k].size) out[k] = [...PROG[k]].sort((a, b) => a - b); });
+  save(KEYS.prog, out);
+}
+const progSet = (tid) => progAll()[tid] || new Set();
+function progMark(tid, num) {
+  if (!tid || !Number.isInteger(num)) return;
+  const all = progAll();
+  const s = all[tid] || (all[tid] = new Set());
+  if (!s.has(num)) { s.add(num); progSave(); }
+}
+function progReset(tid) { delete progAll()[tid]; progSave(); }
+/* "1–50, 53, 60–75": the done numbers as runs. With the topic's real numbers a skipped number does not break a run. */
+function runsText(done, nums) {
+  const list = nums && nums.length ? nums : [...done].sort((a, b) => a - b);
+  const pos = nums && nums.length ? new Map(list.map((n, i) => [n, i])) : null;
+  const next = (a, b) => (pos ? pos.get(b) === pos.get(a) + 1 : b === a + 1);
+  const out = [];
+  let start = null, prev = null;
+  const flush = () => { if (start !== null) out.push(start === prev ? String(start) : start + "–" + prev); };
+  list.filter((n) => done.has(n)).forEach((n) => {
+    if (prev !== null && next(prev, n)) prev = n; else { flush(); start = prev = n; }
+  });
+  flush();
+  return out.join(", ");
+}
+
+const LETTERS = ["A", "B", "C", "D", "E"];
+function clock(sec) {
+  sec = Math.max(0, Math.round(sec));
+  return String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
+}
+
+/* ---------- data: data/manifest.json lists every subject and topic; each topic is its own file ----------
+   Adding a topic means adding one file and one manifest entry. This page does not change. */
+let MANIFEST = null;
+const TOPIC_CACHE = new Map();
+async function getJSON(path) { return jGetJSON(path); }
+async function loadManifest() {
+  const m = await getJSON("data/manifest.json");
+  if (!m || !Array.isArray(m.subjects)) throw new Error("The topic list is not in the expected format.");
+  MANIFEST = m;
+  return m;
+}
+
+/* One stored question -> the shape the quiz uses. The answer is a letter in the file and an index here. */
+function normaliseQuestion(raw, topic, i) {
+  if (!raw || typeof raw !== "object") return null;
+  const o = Array.isArray(raw.o) ? raw.o.map((s) => String(s == null ? "" : s).trim()) : [];
+  const a = typeof raw.a === "number" ? raw.a : LETTERS.indexOf(String(raw.a == null ? "" : raw.a).trim().toUpperCase());
+  if (!String(raw.q || "").trim() || o.length < 2 || o.length > 5 || o.some((s) => !s) || !(a >= 0 && a < o.length)) return null;
+  const passages = topic.passages || {};
+  return {
+    id: topic.id + ":" + i,
+    t: topic.name,
+    q: String(raw.q),
+    o, a,
+    e: String(raw.e || "").trim() || "No worked answer is available for this question.",
+    y: Number.isInteger(raw.y) ? raw.y : null,
+    n: Number.isInteger(raw.n) ? raw.n : null,
+    tid: topic.id,
+    num: Number.isInteger(raw.n) && raw.n > 0 ? raw.n : i + 1,   // the number used for ranges and progress
+    s: raw.shuffle === true ? 1 : 0,
+    p: raw.p ? (passages[raw.p] != null ? String(passages[raw.p]) : String(raw.p)) : null,
+    img: raw.img ? String(raw.img) : null,
+    alt: raw.alt ? String(raw.alt) : "",
+    tag: topic.tag || ""
+  };
+}
+async function loadTopic(meta) {
+  if (TOPIC_CACHE.has(meta.id)) return TOPIC_CACHE.get(meta.id);
+  const file = await getJSON(meta.file);
+  const qs = (file.questions || []).map((r, i) => normaliseQuestion(r, { id: meta.id, name: meta.name, tag: file.tag, passages: file.passages }, i)).filter(Boolean);
+  TOPIC_CACHE.set(meta.id, qs);
+  return qs;
+}
+
+/* A session item records the order the options are shown in, so the correct letter is random for shuffled questions. */
+function sessionItem(q) {
+  const base = Array.from({ length: q.o.length }, (_, i) => i);
+  const order = q.s ? shuffle(base) : base;
+  return { q, order, correctPos: order.indexOf(q.a), pick: null };
+}
+function buildSession(pool, n, shuffleQ) {
+  const base = shuffleQ ? shuffle(pool) : pool.slice();
+  return base.slice(0, n).map(sessionItem);
+}
+
+/* ---------- app state ---------- */
+const root = $("#app");
+const prefs = Object.assign({ subject: "chemistry", mode: "exam", len: 0, auto: true, minutes: 20, noLimit: false, shuffleQ: false }, load(KEYS.prefs, {}));
+const setup = {
+  subject: String(prefs.subject || "chemistry"),
+  mode: prefs.mode === "practice" ? "practice" : "exam",
+  len: [0, 10, 20, 40].includes(prefs.len) ? prefs.len : 0,
+  auto: prefs.auto !== false,
+  minutes: Number(prefs.minutes) >= 1 ? Number(prefs.minutes) : 20,   // the reader types this in; it is never worked out for them
+  noLimit: prefs.noLimit === true,
+  shuffleQ: prefs.shuffleQ === true,
+  years: new Set()
+};
+let run = null;       // the running or finished quiz
+let timerId = null;
+let reviewFilter = "all";
+
+function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+const minutesOk = () => Number.isFinite(setup.minutes) && setup.minutes >= 1 && setup.minutes <= 600;
+const limitSec = () => (setup.noLimit ? 0 : Math.round(setup.minutes * 60));
+function savePrefs() { save(KEYS.prefs, { subject: setup.subject, mode: setup.mode, len: setup.len, auto: setup.auto, minutes: minutesOk() ? setup.minutes : 20, noLimit: setup.noLimit, shuffleQ: setup.shuffleQ }); }
+function mount(...nodes) { root.replaceChildren(...nodes); window.scrollTo(0, 0); }
+const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+
+function masthead(kicker, title, lede, compact) {
+  return el("header", { class: "masthead" + (compact ? " compact" : " scene") },
+    compact ? null : sceneBanner(),
+    el("p", { class: "stats", text: kicker }),
+    el("h1", {}, chem(title)),
+    lede ? el("p", { class: "lede", text: lede }) : null);
+}
+
+/* ======================= HOME: subjects and topics ======================= */
+async function renderHome() {
+  stopTimer();
+  run = null;
+  if (!J.user) return;
+  const head = masthead("JAMB UTME · CBT PRACTICE", "J-CBT-Prac",
+    "Choose a subject and a topic. Take it as practice, with the answer after every question, or as an exam with a timer you set yourself. The full worked answers come at the end. An independent practice tool, not affiliated with JAMB.");
+  if (!MANIFEST) {
+    mount(el("div", { class: "wrap" }, head, el("p", { class: "note", role: "status", text: "Loading topics…" })));
+    try { await loadManifest(); } catch (e) {
+      mount(el("div", { class: "wrap" }, head,
+        el("div", { class: "errbox", role: "alert" },
+          el("p", { text: "The topics could not be loaded. Check your connection and try again." }),
+          el("button", { type: "button", class: "btn primary", text: "Try again", onclick: renderHome }))));
+      return;
+    }
+  }
+  const subjects = MANIFEST.subjects;
+  const subj = subjects.find((s) => s.id === setup.subject) || subjects[0];
+  if (!subj) { mount(el("div", { class: "wrap" }, accountBar(), head, el("p", { class: "empty", text: J.admin ? "No questions yet. Open Admin, then Subjects, and load your content file." : "No subjects have been added yet." }))); return; }
+  setup.subject = subj.id;
+  CTX.sid = subj.id; CTX.tid = ""; CTX.tname = "";
+  const hist = load(KEYS.hist, {});
+  const sum = (list) => list.reduce((a, t) => a + (t.count || 0), 0);
+
+  const tabs = el("div", { class: "tabs", role: "tablist", "aria-label": "Subjects" }, subjects.map((s) =>
+    el("button", { type: "button", class: "tab", role: "tab", id: "tab-" + s.id, "aria-selected": String(s.id === subj.id), onclick: () => { setup.subject = s.id; savePrefs(); renderHome(); } },
+      s.name, el("small", { text: s.locked ? "locked" : s.topics.length ? String(s.topics.length) : "–" }))));
+  if (subj.locked) { mount(el("div", { class: "wrap" }, accountBar(), head, tabs, lockedPanel(subj))); return; }
+
+  const badge = (h) => (h ? " · last " + h.last + "%, best " + h.best + "%" : "");
+  const go = () => el("span", { class: "go", "aria-hidden": "true", text: "›" });
+  const rowFor = (t) => {
+    const done = Math.min(progSet(t.id).size, t.count || 0);
+    const all = done > 0 && done >= (t.count || 0);
+    return el("button", { type: "button", class: "trow" + (done ? " has-prog" : ""), onclick: () => renderStart({ name: t.name, topics: [t], topicId: t.id }) },
+      el("span", { class: "tname" }, chem(t.name)),
+      el("span", { class: "tmeta", text: plural(t.count || 0, "question") + badge(hist[t.id]) }),
+      done ? el("span", { class: "tprog" },
+        el("span", { class: "bar", "aria-hidden": "true" }, el("i", { style: "width:" + Math.round(done / t.count * 100) + "%" })),
+        el("span", { class: "ptext", text: all ? "All " + t.count + " done" : done + " of " + t.count + " done" })) : null,
+      go());
+  };
+  const mixRow = (label, name, list) => (list.length > 1
+    ? el("button", { type: "button", class: "trow mix", onclick: () => renderStart({ name, topics: list, topicId: null }) },
+      el("span", { class: "tname", text: label }),
+      el("span", { class: "tmeta", text: plural(sum(list), "question") + ", in random order" }),
+      go())
+    : null);
+
+  const mainTopics = subj.topics.filter((t) => !t.group);
+  const groups = [];
+  subj.topics.filter((t) => t.group).forEach((t) => {
+    let g = groups.find((x) => x.name === t.group);
+    if (!g) groups.push(g = { name: t.group, topics: [] });
+    g.topics.push(t);
+  });
+
+  const panel = el("div", { class: "panel", role: "tabpanel", "aria-labelledby": "tab-" + subj.id },
+    el("section", { class: "block" },
+      el("div", { class: "block-head" }, el("h2", { text: subj.name + " topics" }),
+        mainTopics.length ? el("span", { class: "muted num", text: plural(mainTopics.length, "topic") + " · " + plural(sum(mainTopics), "question") }) : null),
+      mainTopics.length
+        ? el("div", { class: "tlist" }, mixRow("All topics, mixed", subj.name + ": all topics", mainTopics), mainTopics.map(rowFor))
+        : el("p", { class: "empty", text: groups.length
+            ? "Your " + subj.name + " syllabus topics will appear here as they are added. The original practice questions are below in the meantime."
+            : "No " + subj.name + " topics have been added yet. They appear here as soon as they are." })),
+    groups.map((g) => el("details", { class: "group", open: mainTopics.length === 0 },
+      el("summary", {}, el("span", { text: g.name }), el("span", { class: "muted num", text: plural(g.topics.length, "topic") + " · " + plural(sum(g.topics), "question") })),
+      el("div", { class: "tlist" }, mixRow("Mix every topic in this group", g.name + " (mixed)", g.topics), g.topics.map(rowFor)))));
+
+  mount(el("div", { class: "wrap" }, accountBar(), head, tabs, panel, subj.id === "chemistry" ? el("p", { class: "credit", text: CREDIT }) : null));
+}
+
+/* ======================= START: how to take this topic ======================= */
+let startToken = 0;
+function renderStart(target) {
+  stopTimer();
+  const token = ++startToken;
+  setup.years = new Set();
+  const single = target.topics.length === 1 && target.topicId ? target.topics[0] : null;   // ranges and progress belong to one topic
+  CTX.sid = setup.subject; CTX.tid = single ? single.id : ""; CTX.tname = single ? stripRich(single.name) : "";
+  const subjName = (MANIFEST.subjects.find((s) => s.id === setup.subject) || {}).name || "";
+  const total = target.topics.reduce((a, t) => a + (t.count || 0), 0);
+  const yearTotals = {};
+  target.topics.forEach((t) => Object.entries(t.years || {}).forEach(([y, c]) => { yearTotals[y] = (yearTotals[y] || 0) + c; }));
+  const yearList = Object.keys(yearTotals).map(Number).sort((a, b) => a - b);
+  let loading = false;
+  let qs = null, nums = null, loadErr = false;       // the single topic's questions, once they have loaded
+  let onlyNew = false, confirmReset = false;
+  let rng = { active: false, from: 1, to: Infinity, err: "" };
+  const doneSet = () => (single ? progSet(single.id) : new Set());
+  const doneNow = () => { const d = doneSet(); return nums ? nums.filter((n) => d.has(n)).length : Math.min(d.size, total); };
+
+  /* One filter used for the count on this screen and for the questions that start: year, range, not-done-yet. */
+  const passQ = (q, ignoreNew) => {
+    if (setup.years.size && !(q.y && setup.years.has(q.y))) return false;
+    if (rng.active && !(q.num >= rng.from && q.num <= rng.to)) return false;
+    if (onlyNew && !ignoreNew && doneSet().has(q.num)) return false;
+    return true;
+  };
+  const matched = (ignoreNew) => {
+    if (single && qs) return qs.filter((q) => passQ(q, ignoreNew)).length;
+    return setup.years.size === 0 ? total : [...setup.years].reduce((a, y) => a + (yearTotals[y] || 0), 0);
+  };
+  const rangeHi = () => (rng.to === Infinity ? (nums ? nums[nums.length - 1] : "the end") : rng.to);
+
+  const startBtn = el("button", { type: "button", class: "btn primary", id: "start-btn", onclick: begin });
+  const summary = el("p", { class: "summary", id: "start-summary", role: "status" });
+  const lenSeg = el("div", { class: "seg", role: "group", "aria-label": "Number of questions" });
+  const lenOptions = [10, 20, 40, 0];
+
+  /* ---- question range (one topic only) ---- */
+  const numBox = (id, label) => el("input", {
+    type: "text", id, class: "numbox", inputmode: "numeric", pattern: "[0-9]*", autocomplete: "off", "aria-label": label, "aria-describedby": "range-msg", disabled: true,
+    oninput: () => { rng = parseRange(); refresh(); }
+  });
+  const fromInput = single ? numBox("range-from", "From question number") : null;
+  const toInput = single ? numBox("range-to", "To question number") : null;
+  const rangeMsg = el("p", { class: "rangemsg", id: "range-msg", role: "status" });
+  const rangeHint = el("p", { class: "note", id: "range-hint" });
+  const chipsBox = el("div", { class: "chips", id: "range-chips", hidden: true });
+  let chips = [];
+  function parseRange() {
+    const f = fromInput.value.trim(), t = toInput.value.trim();
+    const out = { active: false, from: 1, to: Infinity, err: "" };
+    if (f === "" && t === "") return out;
+    if ((f !== "" && !/^\d+$/.test(f)) || (t !== "" && !/^\d+$/.test(t))) { out.err = "Type whole numbers only, like 1 and 50."; return out; }
+    const a = f === "" ? 1 : Number(f), b = t === "" ? Infinity : Number(t);
+    if (a < 1 || b < 1) { out.err = "Question numbers start at 1."; return out; }
+    if (a > b) { out.err = "The first number can't be bigger than the last. Try " + b + " to " + a + " instead."; return out; }
+    out.active = true; out.from = a; out.to = b;
+    return out;
+  }
+  function setRange(a, b) {
+    fromInput.value = a == null ? "" : String(a);
+    toInput.value = b == null ? "" : String(b);
+    rng = parseRange();
+    refresh();
+  }
+  function buildChips() {
+    const maxN = nums[nums.length - 1];
+    const size = maxN > 100 ? 50 : maxN > 50 ? 25 : 0;
+    chips = [];
+    for (let s = 1; size && s <= maxN; s += size) {
+      const e = Math.min(s + size - 1, maxN);
+      const inBlock = nums.filter((x) => x >= s && x <= e);
+      if (!inBlock.length) continue;
+      const small = el("small");
+      const btn = el("button", {
+        type: "button", class: "year", "aria-pressed": "false",
+        onclick: () => { (rng.active && rng.from === s && rng.to === e) ? setRange(null, null) : setRange(s, e); }
+      }, s + "–" + e, small);
+      chips.push({ btn, small, s, e, inBlock });
+    }
+    chipsBox.replaceChildren(...chips.map((c) => c.btn));
+  }
+
+  /* ---- progress (one topic only) ---- */
+  const progLine = el("p", { class: "progline", id: "prog-line" });
+  const progBar = el("span", { class: "bar", role: "progressbar", "aria-label": "Questions done in this topic", "aria-valuemin": "0" }, el("i"));
+  const progRuns = el("p", { class: "note", id: "prog-runs" });
+  const newInput = el("input", { type: "checkbox", id: "only-new", disabled: true, onchange: (e) => { onlyNew = e.target.checked; refresh(); } });
+  const newRow = el("label", { class: "check", for: "only-new" }, newInput, "Only questions I haven't done yet");
+  const resetBtn = el("button", { type: "button", class: "link", id: "reset-prog", text: "Clear my done count for this topic", onclick: () => { confirmReset = true; refresh(); keepBtn.focus(); } });
+  const resetAsk = el("span", { class: "note", text: "Forget which questions you have done in this topic?" });
+  const resetYes = el("button", { type: "button", class: "btn small", id: "reset-yes", text: "Yes, clear it", onclick: () => {
+    progReset(single.id); confirmReset = false; onlyNew = false; newInput.checked = false; refresh(); startBtn.focus(); } });
+  const keepBtn = el("button", { type: "button", class: "btn small ghost", id: "reset-no", text: "Keep it", onclick: () => { confirmReset = false; refresh(); resetBtn.focus(); } });
+  const progBlock = single ? el("section", { class: "block progblock", id: "progress-block", hidden: true },
+    el("div", { class: "block-head" }, el("h2", { text: "Your progress" })),
+    progLine, progBar, progRuns, newRow,
+    el("div", { class: "resetrow" }, resetBtn, resetAsk, resetYes, keepBtn)) : null;
+
+  function refresh() {
+    const n = matched(false);
+    const baseN = matched(true);
+    const take = setup.len === 0 ? n : Math.min(setup.len, n);
+    const exam = setup.mode === "exam";
+    const timeBad = exam && !setup.noLimit && !minutesOk();
+    const rangeBad = !!rng.err;
+    timeRow.hidden = !exam;
+    minInput.disabled = setup.noLimit;
+    startBtn.disabled = loading || n === 0 || timeBad || rangeBad;
+    startBtn.textContent = loading ? "Loading…" : rangeBad ? "Fix the question range" : n === 0 ? "No questions match" : timeBad ? "Enter a time limit"
+      : "Start " + (exam ? "mock exam" : "practice") + " (" + take + ")" + (exam ? (setup.noLimit ? ", no time limit" : ", " + setup.minutes + " min") : "");
+    if (!summary.classList.contains("err")) {
+      const parts = [];
+      if (rng.active) parts.push("numbered " + rng.from + " to " + rangeHi());
+      if (onlyNew) parts.push("not done yet");
+      if (setup.years.size) parts.push("in " + plural(setup.years.size, "selected year"));
+      summary.textContent = rangeBad ? "" : (n === 0 && onlyNew && baseN > 0)
+        ? "You have already done every question that matches. Untick “Only questions I haven't done yet” to go through them again."
+        : plural(n, "question") + (parts.length ? " " + parts.join(", ") : "") + ".";
+    }
+    lenSeg.replaceChildren(...lenOptions.map((v) => el("button", {
+      type: "button", "aria-pressed": String(setup.len === v), text: v === 0 ? "All" : String(v),
+      onclick: () => { setup.len = v; savePrefs(); refresh(); }
+    })));
+    yearNodes.forEach(({ btn, y }) => btn.setAttribute("aria-pressed", String(setup.years.has(y))));
+    if (!single) return;
+
+    // range block
+    fromInput.disabled = toInput.disabled = !qs;
+    fromInput.setAttribute("aria-invalid", String(rangeBad)); toInput.setAttribute("aria-invalid", String(rangeBad));
+    rangeMsg.classList.toggle("err", rangeBad || loadErr);
+    if (rangeBad) rangeMsg.textContent = rng.err;
+    else if (loadErr) rangeMsg.textContent = "The question numbers could not be loaded. Check your connection and reload the page.";
+    else if (rng.active && qs) {
+      const inR = qs.filter((q) => q.num >= rng.from && q.num <= rng.to);
+      const d = inR.filter((q) => doneSet().has(q.num)).length;
+      rangeMsg.textContent = inR.length
+        ? plural(inR.length, "question") + " numbered " + rng.from + " to " + rangeHi() + (d ? " (" + d + " already done)" : "") + "."
+        : "No questions in this topic are numbered " + rng.from + " to " + rangeHi() + ". They go from " + nums[0] + " to " + nums[nums.length - 1] + ".";
+    } else rangeMsg.textContent = "";
+    if (nums) {
+      const gaps = nums.length !== nums[nums.length - 1] - nums[0] + 1;
+      rangeHint.textContent = "Questions in this topic are numbered " + nums[0] + " to " + nums[nums.length - 1] + (gaps ? " (a few numbers are not included)" : "")
+        + ". Leave both boxes empty for the whole topic.";
+    } else rangeHint.textContent = loadErr ? "" : "Loading the question numbers…";
+    const d = doneSet();
+    chips.forEach((c) => {
+      const dc = c.inBlock.filter((x) => d.has(x)).length;
+      c.small.textContent = dc + "/" + c.inBlock.length;
+      c.btn.setAttribute("aria-pressed", String(rng.active && rng.from === c.s && rng.to === c.e));
+      c.btn.setAttribute("aria-label", c.s + " to " + c.e + ", " + dc + " of " + c.inBlock.length + " done");
+    });
+    chipsBox.hidden = chips.length === 0;
+
+    // progress block
+    const dn = doneNow();
+    progBlock.hidden = dn === 0;
+    progLine.textContent = dn >= total ? "All " + total + " questions done" : dn + " of " + total + " questions done";
+    progBar.firstChild.style.width = (total ? Math.round(dn / total * 100) : 0) + "%";
+    progBar.setAttribute("aria-valuemax", String(total)); progBar.setAttribute("aria-valuenow", String(dn));
+    progRuns.textContent = "Done: " + runsText(d, nums);
+    newInput.disabled = !qs;
+    resetBtn.hidden = confirmReset;
+    resetAsk.hidden = resetYes.hidden = keepBtn.hidden = !confirmReset;
+  }
+
+  const yearNodes = yearList.map((y) => {
+    const btn = el("button", {
+      type: "button", class: "year", "aria-pressed": "false", "aria-label": y + ", " + plural(yearTotals[y], "question"),
+      onclick: () => { setup.years.has(y) ? setup.years.delete(y) : setup.years.add(y); refresh(); }
+    }, String(y), el("small", { text: yearTotals[y] + " Q" }));
+    return { btn, y };
+  });
+
+  const modeInput = (value, id, title, desc) => {
+    const i = el("input", { type: "radio", name: "mode", id, value, checked: setup.mode === value, onchange: () => { setup.mode = value; savePrefs(); refresh(); } });
+    return el("div", { class: "mode" }, i, el("label", { for: id }, el("strong", { text: title }), el("span", { text: desc })));
+  };
+
+  const minInput = el("input", {
+    type: "number", id: "time-min", min: "1", max: "600", step: "1", inputmode: "numeric", value: String(setup.minutes), "aria-label": "Time limit in minutes",
+    oninput: (e) => { const v = e.target.value.trim(); setup.minutes = v === "" ? NaN : Number(v); if (minutesOk()) savePrefs(); refresh(); }
+  });
+  const timeRow = el("div", { class: "timerow", id: "time-row" },
+    el("label", { for: "time-min", text: "Time limit" }), minInput, el("span", { class: "unit", text: "minutes" }),
+    el("label", { class: "check", for: "no-limit" },
+      el("input", { type: "checkbox", id: "no-limit", checked: setup.noLimit, onchange: (e) => { setup.noLimit = e.target.checked; savePrefs(); refresh(); } }),
+      "No time limit (the clock counts up)"));
+
+  async function begin() {
+    if (startBtn.disabled) return;
+    loading = true; summary.className = "summary"; refresh();
+    try {
+      const lists = await Promise.all(target.topics.map(loadTopic));
+      const pool = lists.flat().filter((q) => passQ(q));
+      if (!pool.length) throw new Error("empty");
+      const n = setup.len === 0 ? pool.length : Math.min(setup.len, pool.length);
+      beginRun(buildSession(pool, n, setup.shuffleQ || target.topics.length > 1), setup.mode, { subject: setup.subject, name: target.name, topicId: target.topicId });
+    } catch (e) {
+      loading = false;
+      summary.className = "summary err";
+      summary.textContent = "These questions could not be loaded. Check your connection and try again.";
+      refresh();
+    }
+  }
+
+  mount(el("div", { class: "wrap" },
+    el("button", { type: "button", class: "link back", text: "← All topics", onclick: renderHome }),
+    masthead(subjName.toUpperCase(), target.name, plural(total, "question") + " in this " + (target.topics.length > 1 ? "mix." : "topic."), true),
+    progBlock,
+    el("section", { class: "block" },
+      el("div", { class: "block-head" }, el("h2", { text: "Mode" })),
+      el("div", { class: "modes" },
+        modeInput("practice", "m-practice", "Practice", "See the answer and explanation right after each question. No timer."),
+        modeInput("exam", "m-exam", "Mock exam", "Timed, with the time limit set by you. Change answers freely, then submit to see your score and the full worked answers.")),
+      timeRow,
+      el("label", { class: "check", for: "auto-adv" },
+        el("input", { type: "checkbox", id: "auto-adv", checked: setup.auto, onchange: (e) => { setup.auto = e.target.checked; savePrefs(); } }),
+        "In a mock exam, move to the next question as soon as I answer")),
+    el("section", { class: "block" },
+      el("div", { class: "block-head" }, el("h2", { text: "Questions" })),
+      lenSeg,
+      el("label", { class: "check", for: "shuffle-q" },
+        el("input", { type: "checkbox", id: "shuffle-q", checked: setup.shuffleQ, onchange: (e) => { setup.shuffleQ = e.target.checked; savePrefs(); } }),
+        "Shuffle the order of the questions (off keeps them in the order of the source)")),
+    single ? el("section", { class: "block", id: "range-block" },
+      el("div", { class: "block-head" }, el("h2", { text: "Question range" }),
+        el("button", { class: "link", type: "button", id: "range-clear", text: "Whole topic", onclick: () => setRange(null, null) })),
+      el("div", { class: "timerow rangerow" },
+        el("label", { class: "rl", for: "range-from", text: "From" }), fromInput,
+        el("label", { class: "rl", for: "range-to", text: "to" }), toInput),
+      rangeMsg, chipsBox, rangeHint) : null,
+    yearList.length ? el("section", { class: "block" },
+      el("div", { class: "block-head" }, el("h2", { text: "Past paper year" }),
+        el("button", { class: "link", type: "button", text: "Any year", onclick: () => { setup.years = new Set(); refresh(); } })),
+      el("div", { class: "years" }, yearNodes.map((y) => y.btn)),
+      el("p", { class: "note", text: "Pick one or more years to practise only those questions. Leave them all unselected for every question." })) : null,
+    el("div", { class: "startbar" }, summary, startBtn)
+  ));
+  refresh();
+
+  if (single) {
+    loadTopic(single).then((list) => {
+      if (token !== startToken) return;   // the reader has moved on
+      qs = list;
+      nums = list.map((q) => q.num).sort((a, b) => a - b);
+      const have = new Set(nums), set = progAll()[single.id];
+      if (set) { let changed = false; [...set].forEach((x) => { if (!have.has(x)) { set.delete(x); changed = true; } }); if (changed) progSave(); }
+      buildChips();
+      refresh();
+    }).catch(() => { if (token !== startToken) return; loadErr = true; refresh(); });
+  }
+}
+
+/* ======================= QUIZ ======================= */
+function beginRun(items, mode, ctx) {
+  stopTimer();
+  const total = mode === "exam" ? limitSec() : 0;   // 0 = no limit; the clock then counts up
+  run = { items, mode, ctx: ctx || {}, i: 0, done: false, confirming: false, showData: false, total, left: total, started: Date.now() };
+  reviewFilter = "all";
+  CTX.sid = run.ctx.subject || setup.subject || ""; CTX.tid = run.ctx.topicId || ""; CTX.tname = run.ctx.topicId ? stripRich(run.ctx.name || "") : "";
+  renderQuiz();
+  if (mode === "exam") {
+    timerId = setInterval(() => {
+      const used = Math.round((Date.now() - run.started) / 1000);
+      run.left = run.total ? Math.max(0, run.total - used) : 0;
+      const c = $("#clock");
+      if (c) { c.textContent = clock(run.total ? run.left : used); c.classList.toggle("low", run.total > 0 && run.left <= 60); }
+      if (run.total && run.left <= 0) { run.timedOut = true; finishRun(); }
+    }, 500);
+  }
+}
+
+const answered = (it) => it.pick !== null;
+const isRight = (it) => it.pick === it.correctPos;
+const locked = () => run.mode === "practice" && answered(run.items[run.i]);
+
+function choose(pos) {
+  const it = run.items[run.i];
+  if (pos >= it.order.length) return;   // a 4-option question has no E
+  if (run.mode === "practice" && answered(it)) return;
+  it.pick = pos;
+  progMark(it.q.tid, it.q.num);
+  run.confirming = false;
+  renderQuiz(true);
+  const idx = run.i;
+  clearTimeout(run.advance);
+  if (run.mode === "exam" && setup.auto && idx < run.items.length - 1) {
+    run.advance = setTimeout(() => { if (run && !run.done && run.i === idx) go(idx + 1); }, 500);
+  } else {
+    const f = $(run.mode === "practice" ? ".navrow .btn.primary" : ".opt.picked");
+    if (f) f.focus({ preventScroll: true });
+  }
+}
+function go(i) {
+  clearTimeout(run.advance);
+  run.i = Math.max(0, Math.min(run.items.length - 1, i));
+  run.confirming = false;
+  renderQuiz();
+}
+
+/* The reading passage, diagram and question text, shared by the quiz and the review. */
+function questionBody(q) {
+  return [
+    q.p ? el("div", { class: "passage" }, rich(q.p)) : null,
+    q.img ? el("img", { class: "qimg", src: q.img, alt: q.alt || "Diagram for this question" }) : null,
+    el("p", { class: "qtext" }, rich(q.q))
+  ];
+}
+const metaRight = (q) => [q.n ? "No. " + q.n : null, q.y ? "JAMB " + q.y : q.tag].filter(Boolean).join(" · ");
+
+function renderQuiz(keepScroll) {
+  const keepY = window.scrollY;
+  const it = run.items[run.i];
+  const q = it.q;
+  const n = run.items.length;
+  const doneCount = run.items.filter(answered).length;
+  const practice = run.mode === "practice";
+  const isLast = run.i === n - 1;
+
+  const options = it.order.map((origIdx, pos) => {
+    const cls = ["opt"];
+    let mark = null;
+    if (practice && answered(it)) {
+      if (pos === it.correctPos) { cls.push("right"); mark = "Correct"; }
+      else if (pos === it.pick) { cls.push("wrong"); mark = "Your answer"; }
+    } else if (it.pick === pos) cls.push("picked");
+    return el("button", { type: "button", class: cls.join(" "), "aria-pressed": String(it.pick === pos), disabled: locked(), onclick: () => choose(pos) },
+      el("span", { class: "letter", text: LETTERS[pos] }),
+      el("span", { class: "text" }, rich(q.o[origIdx])),
+      mark ? el("span", { class: "mark", text: mark }) : null);
+  });
+
+  let feedback = null;
+  if (practice && answered(it)) {
+    const ok = isRight(it);
+    feedback = el("div", { class: "feedback", role: "status" },
+      el("p", { class: "verdict " + (ok ? "good" : "bad"), text: ok ? "Correct." : "Not quite. The answer is " + LETTERS[it.correctPos] + "." }),
+      el("p", { class: "worked" }, rich(q.e)),
+      fbTools(q, it));
+  }
+
+  const palette = run.items.map((x, idx) => {
+    let cls = "pal";
+    if (practice && answered(x)) cls += isRight(x) ? " right" : " wrong";
+    else if (answered(x)) cls += " answered";
+    if (idx === run.i) cls += " now";
+    return el("button", { type: "button", class: cls, "aria-label": "Question " + (idx + 1) + (answered(x) ? ", answered" : ", not answered"), "aria-current": idx === run.i ? "true" : "false", text: String(idx + 1), onclick: () => go(idx) });
+  });
+
+  const unanswered = n - doneCount;
+  const confirmBox = run.confirming ? el("div", { class: "confirm", role: "alertdialog", "aria-label": "Confirm submit" },
+    el("p", { text: unanswered ? "You have " + unanswered + " unanswered question" + (unanswered === 1 ? "" : "s") + ". Submit anyway?" : "Submit your answers and see your score?" }),
+    el("div", { class: "row" },
+      el("button", { type: "button", class: "btn primary", text: "Yes, submit", onclick: finishRun }),
+      el("button", { type: "button", class: "btn", text: "Keep working", onclick: () => { run.confirming = false; renderQuiz(true); } }))) : null;
+
+  const topbar = el("div", { class: "topbar" },
+    el("button", { type: "button", class: "btn small ghost", text: "Quit", onclick: () => { if (run.quitAsk) { stopTimer(); renderHome(); } else { run.quitAsk = true; renderQuiz(true); } } }),
+    el("div", { class: "where", text: "Question " + (run.i + 1) + " of " + n }),
+    practice ? el("div", { class: "clock muted", text: doneCount + "/" + n }) : el("div", { class: "clock" + (run.total && run.left <= 60 ? " low" : ""), id: "clock", text: clock(run.total ? run.left : Math.round((Date.now() - run.started) / 1000)), "aria-label": run.total ? "Time left" : "Time taken so far" }));
+
+  const quitBox = run.quitAsk ? el("div", { class: "confirm", role: "alertdialog", "aria-label": "Confirm quit" },
+    el("p", { text: "Leave this quiz? Your answers will be lost, but the questions you answered still count as done." }),
+    el("div", { class: "row" },
+      el("button", { type: "button", class: "btn primary", text: "Leave quiz", onclick: () => { stopTimer(); renderHome(); } }),
+      el("button", { type: "button", class: "btn", text: "Stay", onclick: () => { run.quitAsk = false; renderQuiz(true); } }))) : null;
+
+  const chemistry = run.ctx.subject === "chemistry";
+  const dataSheet = chemistry && run.showData ? el("div", { class: "datasheet" },
+    el("h3", { text: "Data sheet" }),
+    el("dl", {}, ...[["H", "1"], ["C", "12"], ["N", "14"], ["O", "16"], ["Na", "23"], ["Mg", "24"], ["Al", "27"], ["S", "32"], ["Cl", "35.5"], ["K", "39"], ["Ca", "40"], ["Fe", "56"], ["Cu", "64"], ["Zn", "65"], ["Ag", "108"]].map(([a, b]) => el("div", {}, el("dt", { text: a }), el("dd", { text: b })))),
+    el("p", { class: "consts" }, el("span", {}, chem("Molar volume of a gas at s.t.p. = 22.4 dm³")), el("span", {}, chem("Avogadro constant = 6.02 × 10²³ mol⁻¹")), el("span", { text: "1 Faraday = 96 500 C" }))) : null;
+
+  const metaTag = metaRight(q);
+  mount(el("div", { class: "wrap" },
+    topbar,
+    el("div", { class: "progress", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(n), "aria-valuenow": String(doneCount) }, el("i", { style: "width:" + (doneCount / n * 100) + "%" })),
+    quitBox,
+    el("article", Object.assign({ class: "qcard" }, noteAttrs(q)),
+      el("div", { class: "qmeta" }, el("span", { class: "tag" }, chem(q.t)), metaTag ? el("span", { class: "tag", text: metaTag }) : null),
+      questionBody(q),
+      el("div", { class: "options", role: "group", "aria-label": "Answer options" }, options),
+      feedback),
+    el("div", { class: "navrow" },
+      el("button", { type: "button", class: "btn", text: "Previous", disabled: run.i === 0, onclick: () => go(run.i - 1) }),
+      el("div", { class: "right" },
+        chemistry ? el("button", { type: "button", class: "btn ghost", text: run.showData ? "Hide data sheet" : "Data sheet", onclick: () => { run.showData = !run.showData; renderQuiz(true); } }) : null,
+        isLast
+          ? el("button", { type: "button", class: "btn primary", text: practice ? "Finish" : "Submit", onclick: () => { if (practice) finishRun(); else { run.confirming = true; renderQuiz(true); } } })
+          : el("button", { type: "button", class: "btn primary", text: "Next", onclick: () => go(run.i + 1) }),
+        !isLast && !practice ? el("button", { type: "button", class: "btn", text: "Submit", onclick: () => { run.confirming = true; renderQuiz(true); } }) : null)),
+    dataSheet,
+    confirmBox,
+    el("section", { class: "palette-wrap" },
+      el("div", { class: "palette-head" }, el("h2", { text: "Questions" }),
+        el("div", { class: "legend" },
+          practice ? [el("span", { class: "l-right", text: "Correct" }), el("span", { class: "l-wrong", text: "Wrong" })] : el("span", { class: "l-ans", text: "Answered" }),
+          el("span", { text: "Not answered" }))),
+      el("div", { class: "palette" }, palette))
+  ));
+  if (keepScroll) window.scrollTo(0, keepY); // in-place update (answer picked, dialog opened): stay where the reader is
+}
+
+/* keyboard: A-E to answer, arrows to move */
+document.addEventListener("keydown", (e) => {
+  if (!run || run.done || e.metaKey || e.ctrlKey || e.altKey) return;
+  const tag = (e.target.tagName || "").toLowerCase();
+  if (tag === "textarea" || tag === "input" || tag === "select" || (e.target.closest && e.target.closest("#dock, #calc"))) return;
+  const k = e.key.toLowerCase();
+  const pos = ["a", "b", "c", "d", "e"].indexOf(k);
+  if (pos >= 0) choose(pos);
+  else if (e.key === "ArrowRight") go(run.i + 1);
+  else if (e.key === "ArrowLeft") go(run.i - 1);
+});
+
+/* ======================= RESULTS ======================= */
+function finishRun() {
+  stopTimer();
+  clearTimeout(run.advance);
+  run.done = true;
+  run.elapsed = Math.round((Date.now() - run.started) / 1000);
+  if (run.ctx.topicId && run.items.some(answered)) noteResult(run.ctx.topicId, Math.round(run.items.filter((x) => answered(x) && isRight(x)).length / run.items.length * 100));
+  renderResults();
+}
+
+function renderResults() {
+  const items = run.items;
+  const n = items.length;
+  const right = items.filter((x) => answered(x) && isRight(x)).length;
+  const wrong = items.filter((x) => answered(x) && !isRight(x)).length;
+  const skipped = n - right - wrong;
+  const pct = Math.round(right / n * 100);
+
+  const byTopic = {};
+  items.forEach((x) => { const b = byTopic[x.q.t] || (byTopic[x.q.t] = { r: 0, n: 0 }); b.n++; if (answered(x) && isRight(x)) b.r++; });
+  const rows = Object.entries(byTopic).sort((a, b) => (a[1].r / a[1].n) - (b[1].r / b[1].n)).map(([t, b]) =>
+    el("div", { class: "brow" },
+      el("span", {}, chem(t)),
+      el("span", { class: "bar", role: "img", "aria-label": Math.round(b.r / b.n * 100) + " percent correct" }, el("i", { style: "width:" + (b.r / b.n * 100) + "%" })),
+      el("span", { class: "val", text: b.r + "/" + b.n })));
+
+  const filterBtns = [["all", "All (" + n + ")"], ["wrong", "Wrong (" + wrong + ")"], ["skip", "Skipped (" + skipped + ")"]].map(([k, label]) =>
+    el("button", { type: "button", "aria-pressed": String(reviewFilter === k), text: label, onclick: () => { reviewFilter = k; renderResults(); } }));
+
+  const list = items.map((x, idx) => ({ x, idx })).filter(({ x }) => reviewFilter === "all" || (reviewFilter === "wrong" && answered(x) && !isRight(x)) || (reviewFilter === "skip" && !answered(x)))
+    .map(({ x, idx }) => {
+      const state = !answered(x) ? "skip" : isRight(x) ? "right" : "wrong";
+      const tag = metaRight(x.q);
+      return el("article", Object.assign({ class: "rv", id: "rv" + idx }, noteAttrs(x.q)),
+        el("div", { class: "qmeta" },
+          el("span", { class: "tag" }, "Question " + (idx + 1) + (tag ? " · " + tag : "")),
+          el("span", { class: "pill " + state, text: state === "right" ? "CORRECT" : state === "wrong" ? "WRONG" : "SKIPPED" })),
+        questionBody(x.q),
+        el("div", { class: "options" }, x.order.map((origIdx, pos) => {
+          const cls = ["opt"]; let mark = null;
+          if (pos === x.correctPos) { cls.push("right"); mark = "Correct answer"; }
+          else if (pos === x.pick) { cls.push("wrong"); mark = "Your answer"; }
+          return el("div", { class: cls.join(" ") }, el("span", { class: "letter", text: LETTERS[pos] }), el("span", { class: "text" }, rich(x.q.o[origIdx])), mark ? el("span", { class: "mark", text: mark }) : null);
+        })),
+        el("div", { class: "feedback" }, el("p", { class: "verdict", text: "Answer: " + LETTERS[x.correctPos] }), el("p", { class: "worked" }, rich(x.q.e)), fbTools(x.q, x)));
+    });
+
+  const wrongItems = items.filter((x) => !answered(x) || !isRight(x));
+  mount(el("div", { class: "wrap" },
+    el("section", { class: "scorehead" },
+      el("p", { class: "stats num muted", text: (run.mode === "exam" ? "MOCK EXAM" : "PRACTICE") + " RESULT" + (run.ctx.name ? " · " + run.ctx.name.toUpperCase() : "") }),
+      run.timedOut ? el("p", { class: "msg err", role: "status", text: "Time ran out, so your answers were submitted automatically." }) : null,
+      el("p", { class: "big" }, right + "/" + n, " ", el("small", { text: pct + "%" })),
+      el("p", { class: "facts" },
+        el("span", {}, "Correct ", el("b", { text: String(right) })),
+        el("span", {}, "Wrong ", el("b", { text: String(wrong) })),
+        el("span", {}, "Skipped ", el("b", { text: String(skipped) })),
+        el("span", {}, "Time ", el("b", { text: clock(run.elapsed) })))),
+    el("div", { class: "row" },
+      el("button", { type: "button", class: "btn primary", text: "Back to topics", onclick: renderHome }),
+      el("button", { type: "button", class: "btn", text: "Retake same set", onclick: () => beginRun(items.map((x) => sessionItem(x.q)), run.mode, run.ctx) }),
+      wrongItems.length ? el("button", { type: "button", class: "btn", text: "Retry the " + wrongItems.length + " I missed", onclick: () => beginRun(wrongItems.map((x) => sessionItem(x.q)), "practice", Object.assign({}, run.ctx, { topicId: null })) }) : null),
+    el("section", { class: "block" },
+      el("div", { class: "block-head" }, el("h2", { text: "Question map" }),
+        el("div", { class: "legend" }, el("span", { class: "l-right", text: "Correct" }), el("span", { class: "l-wrong", text: "Wrong" }), el("span", { text: "Skipped" }))),
+      el("div", { class: "palette" }, items.map((x, idx) => {
+        const st = !answered(x) ? "" : isRight(x) ? "right" : "wrong";
+        return el("button", { type: "button", class: "pal " + st, "aria-label": "Question " + (idx + 1) + ", " + (st === "right" ? "correct" : st === "wrong" ? "wrong" : "skipped") + ". Jump to its explanation.", text: String(idx + 1),
+          onclick: () => { reviewFilter = "all"; renderResults(); const t = document.getElementById("rv" + idx); if (t) t.scrollIntoView(); } });
+      }))),
+    rows.length > 1 ? el("section", { class: "block" }, el("div", { class: "block-head" }, el("h2", { text: "By topic, weakest first" })), el("div", { class: "breakdown" }, rows)) : null,
+    el("section", { class: "block" },
+      el("div", { class: "block-head" }, el("h2", { text: "Answers and worked solutions" }), el("div", { class: "seg" }, filterBtns)),
+      el("div", { class: "reviewlist" }, list.length ? list : el("p", { class: "muted", text: "Nothing in this group." })))
+  ));
+}
+
+/* ======================= LANDSCAPE SCENERY =======================
+   Quiet hills painted from the theme colours: a banner on the home screen and a faint strip behind every screen. Decorative only. */
+function svgEl(tag, attrs) {
+  const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  return n;
+}
+function pineD(x, base, h) {
+  const w = h * 0.3, top = base - h, mid = top + h * 0.5;
+  return "M" + x + " " + top + " L" + (x - w * 0.8) + " " + mid + " L" + (x - w * 0.45) + " " + mid + " L" + (x - w) + " " + base + " L" + (x + w) + " " + base + " L" + (x + w * 0.45) + " " + mid + " L" + (x + w * 0.8) + " " + mid + " Z";
+}
+function sceneBanner() {
+  const s = svgEl("svg", { viewBox: "0 0 920 220", preserveAspectRatio: "xMaxYMax slice", class: "scene-art", "aria-hidden": "true", focusable: "false" });
+  const trees = [[58, 196, 36], [84, 198, 28], [112, 199, 22], [628, 205, 30], [654, 206, 38], [684, 205, 26], [842, 194, 34], [868, 193, 26]];
+  s.append(
+    svgEl("circle", { cx: "760", cy: "70", r: "46", class: "sun-halo" }),
+    svgEl("circle", { cx: "760", cy: "70", r: "24", class: "sun" }),
+    svgEl("path", { class: "hill-far", d: "M0 220 L0 150 L74 124 L128 142 L216 100 L282 138 L352 116 L434 152 L530 104 L610 146 L672 128 L732 156 L820 118 L920 148 L920 220 Z" }),
+    svgEl("path", { class: "hill-mid", d: "M0 220 L0 172 C80 150 170 154 260 170 C350 186 450 188 560 166 C670 144 770 142 920 172 L920 220 Z" }),
+    svgEl("path", { class: "hill-near", d: "M0 220 L0 196 C110 182 230 190 340 200 C470 212 600 206 720 192 C800 183 870 184 920 190 L920 220 Z" }),
+    ...trees.map((t) => svgEl("path", { class: "tree", d: pineD(t[0], t[1], t[2]) })));
+  return s;
+}
+function ambientScene() {
+  const layer = el("div", { class: "scenery", "aria-hidden": "true" });
+  const s = svgEl("svg", { viewBox: "0 0 1440 200", preserveAspectRatio: "none", class: "scenery-hills", focusable: "false" });
+  s.append(
+    svgEl("path", { class: "hill-far", d: "M0 200 L0 96 C160 60 300 70 460 104 C620 138 760 128 920 92 C1080 56 1260 66 1440 110 L1440 200 Z" }),
+    svgEl("path", { class: "hill-mid", d: "M0 200 L0 144 C180 116 340 130 520 154 C700 178 860 166 1040 142 C1200 122 1340 130 1440 146 L1440 200 Z" }));
+  layer.append(s);
+  return layer;
+}
+document.body.prepend(ambientScene());
+/* ======================= NOTES + AI HELPER =======================
+   A dock that lives outside #app, so it stays through every screen: "My notes" and "Ask AI".
+   Notes are kept in this browser at once and, where the viewer's account storage (db) is available, in the viewer's own
+   private space too, so they follow the reader to other devices. The AI helper uses the sample capability: it spends
+   the reader's own Claude usage and is hidden where it cannot run. Nothing here changes the questions or the progress. */
+const CTX = { sid: "", tid: "", tname: "" };   // where the reader is now: used to label a note
+const NOTE_KINDS = { clip: "Saved text", expl: "Explanation", ai: "AI answer", mine: "My note", summary: "Summary", jot: "Quick note" };
+const NS = { items: [], col: null, mode: "device", pendingDel: new Set(), dirty: new Set(), chain: new Map() };
+const stripRich = (s) => String(s == null ? "" : s).replace(/\{\/?[ubi]\}/g, "");
+const uid = () => "n" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const subjectOf = (sid) => (MANIFEST && MANIFEST.subjects.find((s) => s.id === sid)) || null;
+function fmtDate(ts) { try { return new Date(ts).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }); } catch (e) { return ""; } }
+
+/* ---------- light markdown for AI answers and notes: ## heading, - bullets, 1. numbers, **bold**, `code`. Built with text nodes only. ---------- */
+function inlineMd(parent, text) {
+  const re = /\*\*([^*\n][^*\n]*?)\*\*|`([^`\n]+)`/g;
+  let last = 0, m;
+  while ((m = re.exec(text))) {
+    if (m.index > last) parent.append(chem(text.slice(last, m.index)));
+    if (m[1] != null) parent.append(el("strong", {}, chem(m[1])));
+    else parent.append(el("code", { text: m[2] }));
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) parent.append(chem(text.slice(last)));
+}
+function mdToDom(src) {
+  const out = document.createDocumentFragment();
+  let para = [], list = null, m;
+  const flushPara = () => {
+    if (!para.length) return;
+    const p = el("p");
+    para.forEach((l, i) => { if (i) p.append(document.createElement("br")); inlineMd(p, l); });
+    out.append(p); para = [];
+  };
+  String(src == null ? "" : src).replace(/\r\n?/g, "\n").split("\n").forEach((raw) => {
+    const line = raw.replace(/\s+$/, "");
+    if (!line.trim()) { flushPara(); list = null; return; }
+    if ((m = /^\s{0,3}#{1,4}\s+(.*)$/.exec(line))) { flushPara(); list = null; const h = el("h4"); inlineMd(h, m[1]); out.append(h); return; }
+    if (/^\s*([-*_])\1{2,}\s*$/.test(line)) { flushPara(); list = null; out.append(el("hr")); return; }
+    if ((m = /^\s*(?:[-*•]|(\d+)[.)])\s+(.*)$/.exec(line))) {
+      flushPara();
+      const ordered = m[1] != null;
+      if (!list || list.ordered !== ordered) { list = { ordered, node: el(ordered ? "ol" : "ul") }; out.append(list.node); }
+      const li = el("li"); inlineMd(li, m[2]); list.node.append(li);
+      return;
+    }
+    list = null; para.push(line.trim());
+  });
+  flushPara();
+  return out;
+}
+
+/* ---------- copy, toast ---------- */
+async function copyText(t) {
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(t); return true; } } catch (e) { /* fall through */ }
+  try {
+    const ta = el("textarea", { "aria-hidden": "true", tabindex: "-1", style: "position:fixed;top:0;left:0;opacity:0" });
+    ta.value = t; document.body.append(ta); ta.focus(); ta.select();
+    const ok = document.execCommand("copy"); ta.remove(); return ok;
+  } catch (e) { return false; }
+}
+let toastEl = null, toastT = 0;
+function toast(msg, actionLabel, action) {
+  if (toastEl) toastEl.remove();
+  clearTimeout(toastT);
+  toastEl = el("div", { class: "toast", role: "status" }, el("span", { text: msg }),
+    actionLabel ? el("button", { type: "button", text: actionLabel, onclick: () => { toastEl.remove(); toastEl = null; action(); } }) : null);
+  document.body.append(toastEl);
+  toastT = setTimeout(() => { if (toastEl) { toastEl.remove(); toastEl = null; } }, 4500);
+}
+
+/* ---------- the notes store ---------- */
+const validNote = (n) => !!n && typeof n === "object" && typeof n.id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(n.id) && typeof n.text === "string" && n.text.trim() !== "";
+function cleanNote(n) {
+  const s = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
+  const out = {
+    id: n.id, text: s(n.text, 20000), kind: NOTE_KINDS[n.kind] ? n.kind : "clip",
+    sid: s(n.sid, 60), sname: s(n.sname, 80), tid: s(n.tid, 120), tname: s(n.tname, 200),
+    ts: Number(n.ts) || Date.now(), upd: Number(n.upd) || Number(n.ts) || Date.now()
+  };
+  if (n.sec === "short" || n.sec === "detailed") out.sec = n.sec;
+  if (Number.isInteger(n.from)) out.from = n.from;
+  if (Number.isInteger(n.qn)) out.qn = n.qn;
+  if (Number.isInteger(n.y)) out.y = n.y;
+  if (n.ask) out.ask = s(n.ask, 600);
+  if (n.qid) out.qid = s(n.qid, 160);
+  return out;
+}
+const secOf = (n) => (n.kind === "jot" ? "general" : n.sec === "short" || n.sec === "detailed" ? n.sec : n.kind === "summary" ? "detailed" : "short");
+const sortNotes = () => NS.items.sort((a, b) => b.ts - a.ts);
+function notesSaveLocal() {
+  save(KEYS.notes, NS.items);
+  save(KEYS.notesDel, [...NS.pendingDel].slice(-200));
+  save(KEYS.notesDirty, [...NS.dirty]);
+}
+function notesLoadLocal() {
+  const raw = load(KEYS.notes, []);
+  NS.items = (Array.isArray(raw) ? raw : []).filter(validNote).map(cleanNote);
+  const strs = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string") : []);
+  NS.pendingDel = new Set(strs(load(KEYS.notesDel, [])));
+  NS.dirty = new Set(strs(load(KEYS.notesDirty, [])));
+  sortNotes();
+}
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({ code: "timeout" }), ms))]);
+function queueWrite(id, job) {
+  const prev = NS.chain.get(id) || Promise.resolve();
+  const next = prev.then(job).then(() => true, () => false);
+  NS.chain.set(id, next);
+  return next;
+}
+function pushNote(n) {
+  NS.dirty.add(n.id); notesSaveLocal();
+  if (!NS.col) return Promise.resolve(false);
+  const body = Object.assign({}, n);
+  return queueWrite(n.id, () => NS.col.doc(n.id).set(body)).then((ok) => {
+    if (ok) { NS.dirty.delete(n.id); NS.mode = "account"; } else NS.mode = "device";
+    notesSaveLocal(); notesStatusPaint(); return ok;
+  });
+}
+function dropNote(id) {
+  NS.items = NS.items.filter((n) => n.id !== id);
+  NS.dirty.delete(id); NS.pendingDel.add(id); notesSaveLocal();
+  if (NS.col) {
+    queueWrite(id, () => NS.col.doc(id).delete()).then((ok) => { if (ok) { NS.pendingDel.delete(id); notesSaveLocal(); } });
+  }
+}
+function addNote(fields) {
+  const now = Date.now();
+  const f = Object.assign({}, fields);
+  if (f.sid && !f.sname) { const sj = subjectOf(f.sid); if (sj) f.sname = sj.name; }
+  const n = cleanNote(Object.assign({ id: uid(), kind: "clip", ts: now, upd: now }, f));
+  if (!n.text.trim()) return null;
+  NS.items.unshift(n); sortNotes(); pushNote(n); notesChanged();
+  return n;
+}
+function editNote(id, text) {
+  const n = NS.items.find((x) => x.id === id);
+  if (!n || !text.trim()) return;
+  n.text = text.slice(0, 20000); n.upd = Date.now();
+  pushNote(n); notesChanged();
+}
+function removeNote(id) { dropNote(id); notesChanged(); }
+function moveNote(id, sec) {
+  const n = NS.items.find((x) => x.id === id);
+  if (!n || n.kind === "jot" || (sec !== "short" && sec !== "detailed")) return;
+  n.sec = sec; n.upd = Date.now();
+  pushNote(n); notesChanged();
+}
+
+/* The first time the dock is used, and on every load, bring this device and the account together. */
+async function notesConnect() {
+  try {
+    const col = jNotesCol(), session = J.epoch;
+    if (!col) return;
+    const snap = await withTimeout(col.get(), 12000);
+    if (session !== J.epoch) return;
+    const remote = new Map();
+    snap.docs.forEach((d) => { const v = d.data(); const n = v && Object.assign({}, v, { id: d.id }); if (validNote(n)) remote.set(d.id, cleanNote(n)); });
+    for (const id of [...NS.pendingDel]) {
+      remote.delete(id);
+      try { await col.doc(id).delete(); NS.pendingDel.delete(id); } catch (e) { /* tried again next load */ }
+    }
+    const synced = load(KEYS.notesSynced, false) === true;
+    const local = new Map(NS.items.map((n) => [n.id, n]));
+    const merged = new Map(), push = [];
+    remote.forEach((r, id) => {
+      const l = local.get(id);
+      if (l && l.upd > r.upd) { merged.set(id, l); push.push(l); } else merged.set(id, r);
+    });
+    local.forEach((l, id) => {
+      if (remote.has(id) || NS.pendingDel.has(id)) return;
+      // not in the account: made while offline (or before account storage existed) -> keep it; otherwise it was deleted elsewhere
+      if (!synced || NS.dirty.has(id)) { merged.set(id, l); push.push(l); }
+    });
+    NS.items = [...merged.values()]; sortNotes();
+    NS.col = col; NS.mode = "account";
+    save(KEYS.notesSynced, true);
+    notesSaveLocal();
+    for (const n of push) await pushNote(n);
+    notesChanged();
+  } catch (e) { NS.col = null; NS.mode = "device"; notesStatusPaint(); }
+}
+
+/* ---------- Claude (sample) ---------- */
+let samplePromise = null;
+function getSample() {
+  if (!samplePromise) {
+    samplePromise = (async () => {
+      return null;
+    })();
+  }
+  return samplePromise;
+}
+let aiState = "checking";   // checking | ready | off
+function aiErr(e) {
+  const c = e && e.code;
+  if (c === "not_granted") return ["off", "Claude isn't allowed for this page, so the AI helper is off. Reload the page and choose Allow when asked."];
+  if (c === "sampling_disabled" || c === "capability_disabled" || c === "capability_removed" || c === "not_declared") return ["off", "The AI helper isn't available for this account or in this view."];
+  if (c === "rate_limited") return ["", "Too many requests, or your Claude usage limit has been reached. Wait a while, then try again."];
+  if (c === "session_expired") return ["", "Your Claude session has expired. Reload the page and sign in again."];
+  if (c === "prompt_too_large") return ["", "That was too much text for one request. Try a shorter question, or fewer notes."];
+  if (c === "refused") return ["", "Claude couldn't help with that request. Try wording it differently."];
+  if (c === "empty_completion") return ["", "Claude didn't write anything. Try asking in a different way."];
+  return ["", "Something went wrong reaching Claude. Check your connection and try again."];
+}
+
+/* ---------- where a note came from ---------- */
+function ctxFromNode(node) {
+  const host = node ? (node.nodeType === 1 ? node : node.parentElement) : null;
+  const card = host && host.closest ? host.closest("[data-tid]") : null;
+  const d = card ? card.dataset : null;
+  const sid = d && d.sid ? d.sid : CTX.sid;
+  const tid = d ? d.tid || "" : CTX.tid;
+  const tname = d ? d.tname || "" : CTX.tname;
+  const out = { sid: sid || "", tid, tname: tid || tname ? tname : "" };
+  if (d && /^\d+$/.test(d.qn || "")) out.qn = Number(d.qn);
+  if (d && /^\d+$/.test(d.y || "")) out.y = Number(d.y);
+  return out;
+}
+function srcLabel(n) {
+  const sname = n.sname || (subjectOf(n.sid) || {}).name || "";
+  return [sname, n.tname, n.qn ? "Q" + n.qn : "", n.y ? "JAMB " + n.y : "", n.kind === "summary" && n.from ? "from " + n.from + (n.from === 1 ? " note" : " notes") : ""].filter(Boolean).join(" · ");
+}
+
+/* ---------- the selection bubble: select text anywhere in a question, explanation or AI answer, then add it ---------- */
+const SUB_REV = (s) => Array.from(s, (c) => { const i = SUB_TO.indexOf(c === "-" ? "−" : c); return i >= 0 ? SUB_FROM[i] : c; }).join("");
+const SUP_REV = (s) => Array.from(s, (c) => { const i = SUP_TO.indexOf(c === "-" ? "−" : c); return i >= 0 ? SUP_FROM[i] : c; }).join("");
+function nodeText(n, out) {
+  if (n.nodeType === 3) { out.push(n.nodeValue); return; }
+  if (n.nodeType !== 1 && n.nodeType !== 11) return;
+  const tag = n.nodeName;
+  if (tag === "SUB") { out.push(SUB_REV(n.textContent)); return; }
+  if (tag === "SUP") { out.push(SUP_REV(n.textContent)); return; }
+  if (tag === "BR") { out.push("\n"); return; }
+  if (tag === "SCRIPT" || tag === "STYLE") return;
+  n.childNodes.forEach((c) => nodeText(c, out));
+  if (/^(P|DIV|LI|UL|OL|H[1-6]|ARTICLE|SECTION|BUTTON|DT|DD)$/.test(tag)) out.push("\n");
+}
+function selectionToText(sel) {
+  const out = [];
+  for (let i = 0; i < sel.rangeCount; i++) nodeText(sel.getRangeAt(i).cloneContents(), out);
+  return out.join("").replace(/ /g, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+function readSelection() {
+  const sel = window.getSelection ? window.getSelection() : null;
+  if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
+  const a = document.activeElement;
+  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return null;
+  const r = sel.getRangeAt(0);
+  const anc = r.commonAncestorContainer;
+  const host = anc.nodeType === 1 ? anc : anc.parentElement;
+  if (!host || !host.closest || host.closest("[data-nonote]") || host.closest(".sel-bubble")) return null;
+  if (!(root.contains(host) || host.closest(".aimsg"))) return null;
+  const text = selectionToText(sel);
+  if (text.length < 2) return null;
+  return { text: text.slice(0, 20000), rect: r.getBoundingClientRect(), node: r.startContainer };
+}
+const bubble = el("button", { type: "button", class: "sel-bubble", id: "sel-bubble", hidden: true, text: "＋ Add to notes" });
+let selSnap = null, selT = 0, bubbleDown = false;
+function placeBubble(rect) {
+  bubble.hidden = false;
+  const bw = bubble.offsetWidth || 140, bh = bubble.offsetHeight || 40;
+  let top = rect.bottom + 10;
+  if (top + bh > window.innerHeight - 8) top = Math.max(8, rect.top - bh - 10);
+  const left = Math.min(Math.max(8, rect.left), Math.max(8, window.innerWidth - bw - 8));
+  bubble.style.top = top + "px"; bubble.style.left = left + "px";
+}
+function updateBubble() {
+  const s = readSelection();
+  if (s) { selSnap = s; placeBubble(s.rect); }
+  else if (!bubbleDown) { bubble.hidden = true; selSnap = null; }
+}
+document.addEventListener("selectionchange", () => { clearTimeout(selT); selT = setTimeout(updateBubble, 180); });
+let scrollQueued = false;
+window.addEventListener("scroll", () => {
+  if (bubble.hidden || scrollQueued) return;
+  scrollQueued = true; requestAnimationFrame(() => { scrollQueued = false; updateBubble(); });
+}, { passive: true });
+bubble.addEventListener("pointerdown", (e) => { e.preventDefault(); bubbleDown = true; });
+["pointerup", "pointercancel"].forEach((t) => bubble.addEventListener(t, () => { setTimeout(() => { bubbleDown = false; }, 400); }));
+bubble.addEventListener("mousedown", (e) => e.preventDefault());
+bubble.addEventListener("click", () => {
+  const s = selSnap;
+  if (!s) return;
+  addNote(Object.assign({ kind: "clip", text: s.text }, ctxFromNode(s.node)));
+  bubble.hidden = true; selSnap = null;
+  try { window.getSelection().removeAllRanges(); } catch (e) { /* nothing to clear */ }
+  toast("Added to your notes", "View", () => openDock("notes"));
+});
+
+/* ---------- the dock: button, panel, tabs ---------- */
+const fabCount = el("span", { class: "dock-count", hidden: true });
+const fab = el("button", { type: "button", class: "dock-fab", id: "dock-fab", "aria-expanded": "false", "aria-controls": "dock-panel", onclick: () => (dockOpen ? closeDock() : openDock()) },
+  el("span", { "aria-hidden": "true", text: "✎" }), el("span", { class: "dock-label", text: "Notes & AI" }), fabCount);
+const tabCount = el("small", { text: "0" });
+const tabNotes = el("button", { type: "button", class: "dtab", role: "tab", id: "dtab-notes", "aria-selected": "true", "aria-controls": "dview-notes", onclick: () => setDockTab("notes") }, "My notes", tabCount);
+const tabAi = el("button", { type: "button", class: "dtab", role: "tab", id: "dtab-ai", "aria-selected": "false", "aria-controls": "dview-ai", onclick: () => setDockTab("ai") }, "Ask AI");
+const notesView = el("div", { class: "dview", id: "dview-notes", role: "tabpanel", "aria-labelledby": "dtab-notes" });
+const aiView = el("div", { class: "dview", id: "dview-ai", role: "tabpanel", "aria-labelledby": "dtab-ai", hidden: true });
+const dockPanel = el("section", { class: "dock-panel", id: "dock-panel", role: "region", "aria-label": "Notes and AI helper", hidden: true },
+  el("div", { class: "dock-head" }, el("div", { class: "dtabs", role: "tablist" }, tabNotes, tabAi),
+    el("button", { type: "button", class: "btn small ghost", id: "dock-close", text: "Close", onclick: () => closeDock() })),
+  notesView, aiView);
+function calcIcon() {
+  const s = svgEl("svg", { viewBox: "0 0 24 24", width: "20", height: "20", "aria-hidden": "true", focusable: "false" });
+  s.append(svgEl("rect", { x: "5", y: "3", width: "14", height: "18", rx: "2.5", fill: "none", stroke: "currentColor", "stroke-width": "2" }),
+    svgEl("rect", { x: "8", y: "6", width: "8", height: "3.5", rx: "0.8", fill: "currentColor" }),
+    ...[[9, 13.5], [12, 13.5], [15, 13.5], [9, 17], [12, 17], [15, 17]].map((p) => svgEl("circle", { cx: String(p[0]), cy: String(p[1]), r: "1.1", fill: "currentColor" })));
+  return s;
+}
+const calcFab = el("button", { type: "button", class: "dock-fab calc-fab", id: "calc-fab", "aria-expanded": "false", "aria-controls": "calc", "aria-label": "Calculator", onclick: () => toggleCalc() },
+  calcIcon(), el("span", { class: "dock-label", text: "Calculator" }));
+const dock = el("div", { id: "dock" }, el("div", { class: "dock-fabs" }, calcFab, fab), dockPanel);
+document.body.append(dock, bubble);
+let dockOpen = false, dockTab = "notes";
+
+function notesChanged() {
+  const n = NS.items.length;
+  fabCount.hidden = n === 0; fabCount.textContent = String(n);
+  fab.setAttribute("aria-label", "Notes and AI helper" + (n ? ", " + n + (n === 1 ? " note" : " notes") : ""));
+  tabCount.textContent = String(n);
+  if (dockOpen) renderNotesList();
+}
+function openDock(tab, opts) {
+  opts = opts || {};
+  if (tab) dockTab = tab;
+  dockOpen = true;
+  dockPanel.hidden = false; fab.setAttribute("aria-expanded", "true");
+  document.body.classList.add("dock-open");
+  if (!MANIFEST) loadManifest().then(() => { if (dockOpen) renderScope(); }).catch(() => {});
+  setDockTab(dockTab, opts);
+  if (dockTab === "notes") tabNotes.focus({ preventScroll: true });
+}
+function closeDock() {
+  dockOpen = false; dockPanel.hidden = true; fab.setAttribute("aria-expanded", "false");
+  document.body.classList.remove("dock-open");
+  fab.focus({ preventScroll: true });
+}
+function setDockTab(tab, opts) {
+  dockTab = tab;
+  const isAi = tab === "ai";
+  tabNotes.setAttribute("aria-selected", String(!isAi)); tabAi.setAttribute("aria-selected", String(isAi));
+  notesView.hidden = isAi; aiView.hidden = !isAi;
+  if (isAi) { prepareAi(opts || {}); } else { renderNotesList(); }
+}
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || !dockOpen) return;
+  const a = document.activeElement;
+  if (dockPanel.contains(a) || a === document.body || a === fab) closeDock();
+});
+
+/* ======== My notes tab: Short, Detailed and General ======== */
+const SECS = { short: "Short", detailed: "Detailed", general: "General" };
+const SEC_HELP = {
+  short: "Notes you collect while studying: saved text, explanations, AI answers and notes you type.",
+  detailed: "Your summaries are kept here. You can also move any note across from Short.",
+  general: "Quick notes for your own insights. They stay apart from Short and Detailed and are never summarised."
+};
+let nsec = "short", noteFilter = "all", noteQuery = "", editingId = null, confirmId = null, composing = false, sumMode = "brief";
+const SEL = new Set();   // ids ticked for summarising (any of Short or Detailed)
+const SUM = { busy: false, ctl: null, text: "", show: false, err: "", truncated: false, saved: false, count: 0, ctx: {} };
+const nv = {
+  status: el("p", { class: "note", id: "notes-status" }),
+  secHelp: el("p", { class: "note", id: "sec-help" }),
+  secBtn: {},
+  newBtn: el("button", { type: "button", class: "btn small", id: "note-new", text: "＋ New note", onclick: () => { composing = true; editingId = null; confirmId = null; renderNotesList(); nv.newText.focus(); } }),
+  newText: el("textarea", { id: "note-new-text", rows: "4", "aria-label": "Write a note", placeholder: "Write a note…" }),
+  newSave: el("button", { type: "button", class: "btn small primary", id: "note-new-save", text: "Save note", onclick: () => {
+    const t = nv.newText.value.trim();
+    if (!t) { nv.newText.focus(); return; }
+    addNote(Object.assign({ kind: "mine", text: t, sec: nsec === "detailed" ? "detailed" : "short" }, ctxFromNode(null)));
+    nv.newText.value = ""; composing = false; renderNotesList();
+  } }),
+  newCancel: el("button", { type: "button", class: "btn small ghost", text: "Cancel", onclick: () => { composing = false; nv.newText.value = ""; renderNotesList(); } }),
+  filter: el("select", { id: "note-filter", "aria-label": "Show notes from", onchange: (e) => { noteFilter = e.target.value; renderNotesList(); } }),
+  search: el("input", { type: "search", id: "note-search", placeholder: "Search my notes", "aria-label": "Search my notes", autocomplete: "off", oninput: (e) => { noteQuery = e.target.value; renderNotesList(); } }),
+  sumBrief: el("button", { type: "button", "aria-pressed": "true", text: "Brief", onclick: () => { sumMode = "brief"; renderNotesList(); } }),
+  sumFull: el("button", { type: "button", "aria-pressed": "false", text: "Thorough", onclick: () => { sumMode = "thorough"; renderNotesList(); } }),
+  sumBtn: el("button", { type: "button", class: "btn small primary", id: "sum-btn", onclick: () => summarise() }),
+  selInfo: el("span", { class: "note", id: "sel-info" }),
+  selAll: el("button", { type: "button", class: "link", id: "sel-all", text: "Tick all shown", onclick: () => { visibleNotes().forEach((n) => SEL.add(n.id)); renderNotesList(); } }),
+  selClear: el("button", { type: "button", class: "link", id: "sel-clear", text: "Clear ticks", onclick: () => { SEL.clear(); renderNotesList(); } }),
+  sumNote: el("p", { class: "note", id: "sum-note" }),
+  sumBox: el("section", { class: "sumbox", id: "sum-box", "aria-live": "polite", hidden: true }),
+  jotText: el("textarea", { id: "jot-text", rows: "3", "aria-label": "Write a quick note", placeholder: "A quick insight, a reminder, a trick that worked…",
+    onkeydown: (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); addJot(); } } }),
+  jotAdd: el("button", { type: "button", class: "btn small primary", id: "jot-add", text: "Add quick note", onclick: () => addJot() }),
+  list: el("div", { class: "tlist", id: "note-list", "data-nonote": "1" })
+};
+function addJot() {
+  const t = nv.jotText.value.trim();
+  if (!t) { nv.jotText.focus(); return; }
+  addNote({ kind: "jot", text: t });
+  nv.jotText.value = ""; renderNotesList(); nv.jotText.focus();
+}
+nv.composer = el("div", { class: "ncard", id: "note-composer", hidden: true }, nv.newText, el("div", { class: "row" }, nv.newSave, nv.newCancel));
+nv.secTabs = el("div", { class: "seg secs", role: "group", "aria-label": "Note sections" },
+  ["short", "detailed", "general"].map((s) => {
+    const count = el("small", { class: "num", text: "0" });
+    nv.secBtn[s] = el("button", { type: "button", id: "sec-" + s, "aria-pressed": String(s === nsec), onclick: () => { nsec = s; noteFilter = "all"; editingId = null; confirmId = null; composing = false; renderNotesList(); } }, SECS[s], count);
+    return nv.secBtn[s];
+  }));
+nv.jotTools = el("div", { class: "jotbox", id: "jot-tools" }, nv.jotText, el("div", { class: "row" }, nv.jotAdd, el("span", { class: "note", text: "Ctrl + Enter also adds it." })));
+nv.noteTools = el("div", { class: "stack", id: "note-tools" },
+  el("div", { class: "tools" }, nv.newBtn), nv.composer);
+nv.row = el("div", { class: "two" }, nv.filter, nv.search);
+nv.sumTools = el("div", { class: "stack", id: "sum-tools" },
+  el("div", { class: "tools" }, el("div", { class: "seg", role: "group", "aria-label": "Summary length" }, nv.sumBrief, nv.sumFull), nv.sumBtn),
+  el("div", { class: "tools" }, nv.selInfo, nv.selAll, nv.selClear),
+  nv.sumNote);
+notesView.append(el("div", { class: "dscroll" },
+  nv.status, nv.secTabs, nv.secHelp, nv.jotTools, nv.noteTools, nv.row, nv.sumTools, nv.sumBox, nv.list));
+
+function notesStatusPaint() {
+  nv.status.textContent = NS.mode === "account"
+    ? "Your notes are saved to your account, so they come with you to other devices."
+    : "Your notes are saved on this device for now. They sync the next time the site opens with a connection.";
+}
+const filterKey = (n) => (n.tid ? "t:" + n.tid : n.sid ? "s:" + n.sid : "x");
+const sectionNotes = () => NS.items.filter((n) => secOf(n) === nsec);
+function filterOptions(items) {
+  const m = new Map();
+  items.forEach((n) => {
+    const k = filterKey(n);
+    const e = m.get(k) || { k, n: 0, label: "" };
+    e.n++;
+    if (!e.label) e.label = k === "x" ? "No topic" : k.startsWith("s:") ? (n.sname || (subjectOf(n.sid) || {}).name || "Subject") + " (general)" : [n.sname || (subjectOf(n.sid) || {}).name, n.tname].filter(Boolean).join(" · ");
+    m.set(k, e);
+  });
+  return [...m.values()].sort((a, b) => a.label.localeCompare(b.label));
+}
+function visibleNotes() {
+  const q = noteQuery.trim().toLowerCase();
+  return sectionNotes().filter((n) => (nsec === "general" || noteFilter === "all" || filterKey(n) === noteFilter) &&
+    (!q || (n.text + " " + (n.ask || "") + " " + srcLabel(n)).toLowerCase().includes(q)));
+}
+const selectedNotes = () => NS.items.filter((n) => SEL.has(n.id) && secOf(n) !== "general");
+function paintSelInfo() {
+  const k = selectedNotes().length;
+  nv.selInfo.textContent = k ? k + " ticked" : "Tick notes to summarise just those.";
+  nv.selClear.hidden = k === 0;
+}
+function noteCard(n) {
+  const sec = secOf(n);
+  const card = el("article", { class: "ncard" + (SEL.has(n.id) ? " selected" : ""), "data-id": n.id });
+  const src = srcLabel(n);
+  const head = [];
+  if (sec !== "general") {
+    const cb = el("input", { type: "checkbox", id: "pick-" + n.id, "aria-label": "Tick this note to summarise it" });
+    cb.checked = SEL.has(n.id);
+    cb.addEventListener("change", () => { if (cb.checked) SEL.add(n.id); else SEL.delete(n.id); card.classList.toggle("selected", cb.checked); paintSelInfo(); paintSumButton(); });
+    head.push(el("label", { class: "nsel" }, cb, el("span", { text: "Tick" })));
+  }
+  head.push(el("span", { class: "nkind k-" + n.kind, text: NOTE_KINDS[n.kind] }),
+    src ? el("span", { class: "nsrc" }, chem(src)) : null,
+    el("span", { class: "ndate num", text: fmtDate(n.ts) }));
+  card.append(el("div", { class: "nmeta" }, head));
+  if (n.ask) card.append(el("p", { class: "nask" }, "Asked: ", chem(n.ask)));
+  if (editingId === n.id) {
+    const ta = el("textarea", { rows: "6", "aria-label": "Edit note" }); ta.value = n.text;
+    card.append(ta, el("div", { class: "row" },
+      el("button", { type: "button", class: "btn small primary", text: "Save", onclick: () => { const t = ta.value.trim(); if (!t) { ta.focus(); return; } editNote(n.id, t); editingId = null; renderNotesList(); } }),
+      el("button", { type: "button", class: "btn small ghost", text: "Cancel", onclick: () => { editingId = null; renderNotesList(); } })));
+    setTimeout(() => ta.focus(), 0);
+    return card;
+  }
+  card.append(el("div", { class: "nbody md" }, mdToDom(n.text)));
+  if (confirmId === n.id) {
+    card.append(el("div", { class: "nact" }, el("span", { class: "note", text: "Delete this note?" }),
+      el("button", { type: "button", class: "link danger", text: "Yes, delete", onclick: () => { confirmId = null; SEL.delete(n.id); removeNote(n.id); } }),
+      el("button", { type: "button", class: "link", text: "Keep it", onclick: () => { confirmId = null; renderNotesList(); } })));
+  } else {
+    const acts = [
+      el("button", { type: "button", class: "link", text: "Copy", onclick: async () => { toast((await copyText(n.text)) ? "Copied" : "Couldn't copy. Select the text and copy it yourself."); } }),
+      el("button", { type: "button", class: "link", text: "Edit", onclick: () => { editingId = n.id; confirmId = null; composing = false; renderNotesList(); } })
+    ];
+    if (sec !== "general") {
+      const to = sec === "short" ? "detailed" : "short";
+      acts.push(el("button", { type: "button", class: "link move", text: "Move to " + SECS[to], onclick: () => {
+        moveNote(n.id, to);
+        toast("Moved to " + SECS[to], "Undo", () => moveNote(n.id, sec));
+      } }));
+    }
+    acts.push(el("button", { type: "button", class: "link danger", text: "Delete", onclick: () => { confirmId = n.id; editingId = null; renderNotesList(); } }));
+    card.append(el("div", { class: "nact" }, acts));
+  }
+  return card;
+}
+function paintSumButton() {
+  const sel = selectedNotes();
+  const shown = visibleNotes();
+  const target = sel.length ? sel.length : shown.length;
+  nv.sumBtn.textContent = SUM.busy ? "Summarising…" : sel.length ? "Summarise " + sel.length + " ticked" : "Summarise all " + shown.length + " shown";
+  nv.sumBtn.disabled = SUM.busy || target === 0 || aiState === "off";
+  nv.sumNote.textContent = aiState === "off" ? "The AI helper isn't available in this view, so notes can't be summarised here."
+    : target === 0 ? (NS.items.some((n) => secOf(n) !== "general") ? "Nothing is shown here to summarise." : "Select text in any question or explanation and tap “Add to notes”, or save an AI answer. Then Claude can summarise your notes for you.")
+    : (sel.length ? "Only the ticked notes are sent." : "Nothing is ticked, so every note shown below is sent.") + (sel.some((n) => n.kind === "summary") ? " Ticked summaries are merged into one." : "") + " Summaries use your own Claude usage.";
+}
+function renderNotesList() {
+  notesStatusPaint();
+  const gen = nsec === "general";
+  const counts = { short: 0, detailed: 0, general: 0 };
+  NS.items.forEach((n) => { counts[secOf(n)]++; });
+  Object.keys(SECS).forEach((s) => { nv.secBtn[s].setAttribute("aria-pressed", String(nsec === s)); nv.secBtn[s].querySelector("small").textContent = String(counts[s]); });
+  nv.secHelp.textContent = SEC_HELP[nsec];
+  SEL.forEach((id) => { if (!NS.items.some((n) => n.id === id)) SEL.delete(id); });
+  nv.jotTools.hidden = !gen;
+  nv.noteTools.hidden = gen; nv.sumTools.hidden = gen;
+  nv.filter.hidden = gen; nv.row.classList.toggle("one", gen);
+  nv.search.placeholder = gen ? "Search quick notes" : "Search this section";
+  nv.search.setAttribute("aria-label", nv.search.placeholder);
+  const inSec = sectionNotes();
+  const opts = filterOptions(inSec);
+  if (noteFilter !== "all" && !opts.some((o) => o.k === noteFilter)) noteFilter = "all";
+  nv.filter.replaceChildren(el("option", { value: "all", text: "All in " + SECS[nsec] + " (" + inSec.length + ")" }),
+    ...opts.map((o) => el("option", { value: o.k, text: o.label + " (" + o.n + ")" })));
+  nv.filter.value = noteFilter;
+  nv.composer.hidden = !composing; nv.newBtn.hidden = composing;
+  nv.sumBrief.setAttribute("aria-pressed", String(sumMode === "brief")); nv.sumFull.setAttribute("aria-pressed", String(sumMode === "thorough"));
+  paintSelInfo(); paintSumButton(); paintSummary();
+  const list = visibleNotes();
+  const emptyMsg = inSec.length ? "No notes match your search."
+    : nsec === "short" ? "No notes yet. Select any text in a question or explanation and tap “Add to notes”, tap “Save to notes” under an explanation, or write your own."
+    : nsec === "detailed" ? "Nothing here yet. Summaries you save appear here, and you can move notes across from Short."
+    : "No quick notes yet. Type one above.";
+  nv.list.replaceChildren(...(list.length ? list.map(noteCard) : [el("p", { class: "empty", text: emptyMsg })]));
+}
+
+/* ---------- summarise ticked notes (or everything shown), and summarise summaries ---------- */
+function paintSummary() {
+  const b = nv.sumBox;
+  if (!SUM.show) { b.hidden = true; return; }
+  b.hidden = false;
+  const kids = [el("h3", { text: "Summary of " + SUM.count + (SUM.count === 1 ? " note" : " notes") })];
+  if (SUM.busy && !SUM.text) kids.push(el("p", { class: "note", text: "Thinking…" }));
+  if (SUM.text) kids.push(el("div", { class: "md" }, mdToDom(SUM.text)));
+  if (SUM.err) kids.push(el("p", { class: "msg err", role: "alert", text: SUM.err }));
+  if (SUM.truncated) kids.push(el("p", { class: "note", text: "The summary was cut short. Try again with fewer notes." }));
+  const row = [];
+  if (SUM.busy) row.push(el("button", { type: "button", class: "btn small", id: "sum-stop", text: "Stop", onclick: () => { if (SUM.ctl) SUM.ctl.abort(); } }));
+  else {
+    if (SUM.text) {
+      row.push(el("button", { type: "button", class: "btn small primary", id: "sum-save", text: SUM.saved ? "Saved to Detailed ✓" : "Save to Detailed", disabled: SUM.saved, onclick: () => {
+        const c = SUM.ctx || {};
+        addNote({ kind: "summary", sec: "detailed", from: SUM.count, text: SUM.text, sid: c.sid || "", sname: c.sname || "", tid: c.tid || "", tname: c.tname || "" });
+        SUM.saved = true; paintSummary();
+        toast("Summary saved in Detailed", "View", () => { nsec = "detailed"; noteFilter = "all"; openDock("notes"); });
+      } }));
+      row.push(el("button", { type: "button", class: "btn small", text: "Copy", onclick: async () => { toast((await copyText(SUM.text)) ? "Copied" : "Couldn't copy. Select the text and copy it yourself."); } }));
+    }
+    row.push(el("button", { type: "button", class: "btn small ghost", id: "sum-hide", text: "Hide", onclick: () => { SUM.show = false; paintSummary(); } }));
+  }
+  kids.push(el("div", { class: "row" }, row));
+  b.replaceChildren(...kids);
+}
+function summaryPrompt(thorough, hasSummary) {
+  return "You are helping a Nigerian student revise for the JAMB UTME. Below are notes the student collected while studying: text copied from explanations, answers from an AI tutor, the student's own notes" + (hasSummary ? ", and earlier summaries the student wants merged" : "") + ".\n\n"
+    + "Write one revision summary of them" + (hasSummary ? ". Where items are earlier summaries, combine them into a single summary: merge overlapping points and keep every distinct fact." : ".") + "\n"
+    + "- Group the points by topic or theme, with a short heading for each group (a line starting with \"## \").\n"
+    + "- Keep every distinct fact, definition, formula and example that matters for the exam, merge repeats, and drop filler.\n"
+    + "- Use short bullet points (lines starting with \"- \") and **bold** for key terms.\n"
+    + "- Do not add facts that are not in the notes. If a note looks wrong, or two notes disagree, add a bullet starting with \"Check:\" that says why.\n"
+    + "- Length: " + (thorough ? "cover every note, up to about 600 words in total." : "short, about 150 to 250 words in total.") + "\n"
+    + "- Plain text only: no tables, no LaTeX, no emojis. Write chemical formulas and powers with Unicode subscripts and superscripts (H₂O, CO₂, x²).\n"
+    + "- Write the summary only, with no introduction or closing remark.";
+}
+function sharedContext(list) {
+  const t = new Set(list.map((n) => n.tid)), s = new Set(list.map((n) => n.sid));
+  const f = list[0];
+  if (t.size === 1 && f.tid) return { sid: f.sid, sname: f.sname, tid: f.tid, tname: f.tname };
+  if (s.size === 1 && f.sid) return { sid: f.sid, sname: f.sname };
+  return {};
+}
+async function summarise() {
+  if (SUM.busy) return;
+  const picked = selectedNotes();
+  const list = picked.length ? picked : visibleNotes();
+  if (!list.length) return;
+  const sample = await getSample();
+  if (!sample) { aiState = "off"; aiUiUpdate(); renderNotesList(); return; }
+  let body = "";
+  list.slice().sort((a, b) => a.ts - b.ts).forEach((n, i) => {
+    const label = n.kind === "summary" ? "Earlier summary" + (srcLabel(n) ? " (" + srcLabel(n) + ")" : "") : (srcLabel(n) || "Student's own note");
+    body += "[" + (i + 1) + "] " + label + (n.ask ? "\nQuestion asked: " + n.ask : "") + "\n" + n.text + "\n\n";
+  });
+  if (body.length > 150000) body = body.slice(0, 150000) + "\n(More notes were left out because there were too many.)";
+  Object.assign(SUM, { busy: true, text: "", show: true, err: "", truncated: false, saved: false, count: list.length, ctx: sharedContext(list), ctl: new AbortController() });
+  renderNotesList();
+  try {
+    const res = await sample(summaryPrompt(sumMode === "thorough", list.some((n) => n.kind === "summary")) + "\n\nNOTES\n\n" + body, {
+      signal: SUM.ctl.signal, cache: false, onText: ({ text }) => { SUM.text = text; paintSummary(); }
+    });
+    SUM.text = res.text; SUM.truncated = !!res.truncated;
+  } catch (e) {
+    if (e && e.text) SUM.text = e.text;
+    if (!e || e.code !== "cancelled") {
+      const [st, msg] = aiErr(e);
+      SUM.err = msg;
+      if (st === "off") aiState = "off";
+    }
+  } finally {
+    SUM.busy = false; SUM.ctl = null;
+    if (!SUM.text && !SUM.err) SUM.show = false;
+    renderNotesList(); aiUiUpdate();
+  }
+}
+
+/* ======== Ask AI tab ======== */
+const AI = { scope: { sid: "", tid: "" }, userSet: false, busy: false, ctl: null };
+const CHATS = new Map();
+const chatKey = () => AI.scope.sid + "|" + AI.scope.tid;
+function curChat() { const k = chatKey(); if (!CHATS.has(k)) CHATS.set(k, { turns: [] }); return CHATS.get(k); }
+const av = {
+  subj: el("select", { id: "ai-subject", "aria-label": "Subject", onchange: (e) => { AI.scope = { sid: e.target.value, tid: "" }; AI.userSet = true; renderScope(); renderChat(); } }),
+  topic: el("select", { id: "ai-topic", "aria-label": "Topic", onchange: (e) => { AI.scope.tid = e.target.value; AI.userSet = true; renderScope(); renderChat(); } }),
+  note: el("p", { class: "note", id: "ai-note" }),
+  log: el("div", { class: "alog", id: "ai-log", role: "log", "aria-label": "Conversation with the AI helper" }),
+  input: el("textarea", { id: "ai-input", rows: "2", "aria-label": "Ask the AI helper", placeholder: "Ask anything about this topic…",
+    oninput: () => autoGrow(), onkeydown: (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); aiSend(); } } }),
+  send: el("button", { type: "button", class: "btn primary", id: "ai-send", text: "Ask", onclick: () => aiSend() }),
+  stop: el("button", { type: "button", class: "btn", id: "ai-stop", text: "Stop", hidden: true, onclick: () => { if (AI.ctl) AI.ctl.abort(); } }),
+  clear: el("button", { type: "button", class: "link", id: "ai-clear", text: "Start a new chat on this topic", onclick: () => { if (AI.busy) return; CHATS.delete(chatKey()); renderChat(); } }),
+  off: el("p", { class: "empty", id: "ai-off", hidden: true, text: "The AI helper isn't available in this view. Open this site from your Claude artifacts page and choose Allow when it asks to use Claude." })
+};
+av.composer = el("div", { class: "composer" }, av.input, av.send, av.stop);
+aiView.append(
+  el("div", { class: "ahead" }, el("div", { class: "two" }, av.subj, av.topic), av.note, av.clear),
+  av.off, av.log, av.composer);
+function autoGrow() { av.input.style.height = "auto"; av.input.style.height = Math.min(av.input.scrollHeight, 140) + "px"; }
+function aiUiUpdate() {
+  const off = aiState === "off";
+  av.off.hidden = !off; av.log.hidden = off; av.composer.hidden = off;
+  av.note.textContent = off ? "" : "Answers use your own Claude usage. Check important facts against your textbook.";
+  av.send.disabled = AI.busy || aiState !== "ready"; av.send.hidden = AI.busy; av.stop.hidden = !AI.busy;
+  av.send.textContent = aiState === "checking" ? "Getting ready…" : "Ask";
+  av.input.disabled = off;
+  if (dockOpen && notesView && !notesView.hidden) renderNotesList();
+}
+function prepareAi(opts) {
+  if (opts.sid !== undefined) { AI.scope = { sid: opts.sid || "", tid: opts.tid || "" }; AI.userSet = false; }
+  else if (!AI.userSet) AI.scope = { sid: CTX.sid || setup.subject || "", tid: CTX.tid || "" };
+  renderScope(); renderChat(); aiUiUpdate();
+  if (opts.prefill) { av.input.value = opts.prefill; autoGrow(); }
+  if (aiState !== "off") av.input.focus({ preventScroll: true });
+}
+function renderScope() {
+  const subs = MANIFEST ? MANIFEST.subjects : [];
+  av.subj.replaceChildren(el("option", { value: "", text: "Any subject" }), ...subs.map((s) => el("option", { value: s.id, text: s.name })));
+  av.subj.value = AI.scope.sid;
+  const sj = subs.find((s) => s.id === AI.scope.sid);
+  av.topic.replaceChildren(el("option", { value: "", text: sj ? "Whole " + sj.name + " syllabus" : "Any topic" }), ...(sj ? sj.topics.map((t) => el("option", { value: t.id, text: stripRich(t.name) })) : []));
+  av.topic.value = sj && sj.topics.some((t) => t.id === AI.scope.tid) ? AI.scope.tid : "";
+  if (av.topic.value !== AI.scope.tid) AI.scope.tid = av.topic.value;
+  av.topic.disabled = !sj;
+}
+function scopeInfo(sc) {
+  const sj = subjectOf(sc.sid), tp = sj ? sj.topics.find((t) => t.id === sc.tid) : null;
+  return { sj, tp, sname: sj ? sj.name : "", tname: tp ? stripRich(tp.name) : "" };
+}
+function chipsFor() {
+  const { sj, tp, sname, tname } = scopeInfo(AI.scope);
+  if (tp) return ["Give me a quick overview of this chapter", "What are the most examinable points?", "Explain the hardest idea here in simple words", "Test me with 3 practice questions"];
+  if (sj) return ["Which " + sname + " topics are the most examinable?", "Make me a revision plan for " + sname, "What mistakes do students often make in " + sname + "?"];
+  return ["How should I plan my JAMB revision?", "How do I manage my time in the CBT exam?", "What is the best way to learn from past questions?"];
+}
+function botNode(turn) {
+  const body = el("div", { class: "md" });
+  const node = el("article", { class: "amsg bot aimsg", "data-sid": turn.scope.sid, "data-tid": turn.scope.tid, "data-tname": turn.scope.tname }, body);
+  turn.node = node; turn.body = body;
+  paintBot(turn);
+  return node;
+}
+function paintBot(turn) {
+  if (!turn.body) return;
+  const kids = [];
+  if (turn.text) kids.push(mdToDom(turn.text));
+  else if (!turn.err) kids.push(el("p", { class: "thinking", text: "Thinking…" }));
+  turn.body.replaceChildren(...kids);
+  // actions and notices live after the body
+  let tail = turn.node.querySelector(":scope > .nact, :scope > .msg");
+  while (tail) { tail.remove(); tail = turn.node.querySelector(":scope > .nact, :scope > .msg"); }
+  if (turn.err) turn.node.append(el("p", { class: "msg err", role: "alert", text: turn.err }));
+  if (turn.interrupted) turn.node.append(el("p", { class: "note msg", text: "This answer was cut short." }));
+  if (turn.text && !turn.live) {
+    turn.node.append(el("div", { class: "nact" },
+      el("button", { type: "button", class: "link ai-add", text: turn.saved ? "Added to notes ✓" : "＋ Add to notes", disabled: !!turn.saved, onclick: () => {
+        addNote({ kind: "ai", text: turn.text, ask: turn.ask, sid: turn.scope.sid, tid: turn.scope.tid, tname: turn.scope.tname });
+        turn.saved = true; paintBot(turn); toast("Answer added to your notes", "View", () => openDock("notes"));
+      } }),
+      el("button", { type: "button", class: "link", text: "Copy", onclick: async () => { toast((await copyText(turn.text)) ? "Copied" : "Couldn't copy. Select the text and copy it yourself."); } })));
+  }
+}
+function renderChat() {
+  const chat = curChat();
+  const kids = [];
+  if (!chat.turns.length) {
+    kids.push(el("p", { class: "note", text: "Ask a broad question about this topic, or pick one below. Select any part of an answer to add just that part to your notes." }),
+      el("div", { class: "achips" }, chipsFor().map((t) => el("button", { type: "button", class: "achip", text: t, onclick: () => { av.input.value = t; autoGrow(); aiSend(); } }))));
+  } else {
+    chat.turns.forEach((t) => kids.push(t.role === "user" ? el("div", { class: "amsg user", text: t.text }) : botNode(t)));
+  }
+  av.log.replaceChildren(...kids);
+  av.log.scrollTop = av.log.scrollHeight;
+  av.clear.hidden = chat.turns.length === 0;
+}
+function tutorPrompt(sc, stems) {
+  const { sj, tp, sname, tname } = scopeInfo(sc);
+  const focus = tp ? "Subject: " + sname + ". Topic: " + tname + "."
+    : sj ? "Subject: " + sname + " (the whole JAMB syllabus). Topics on the student's site: " + sj.topics.map((t) => stripRich(t.name)).join("; ") + "."
+    : "Any JAMB UTME subject (Chemistry, Biology, Physics, English).";
+  return "You are a patient, accurate tutor helping a Nigerian student prepare for the JAMB UTME (Unified Tertiary Matriculation Examination).\n"
+    + "Focus: " + focus + "\n\nHow to answer:\n"
+    + "- Explain the concept clearly from the ground up, then say what JAMB tends to test about it (typical past-question angles and common mistakes) when you know.\n"
+    + "- Be accurate. If textbooks or the syllabus differ, or you are not sure, say so briefly instead of guessing.\n"
+    + "- Use short paragraphs, a short heading (a line starting with \"## \") only when it helps, bullets starting with \"- \", and **bold** for key terms. No tables, no LaTeX, no emojis.\n"
+    + "- Write chemical formulas and powers with Unicode subscripts and superscripts (H₂O, CO₂, SO₄²⁻, x²).\n"
+    + "- Aim for roughly 150 to 350 words unless the student asks for more or less. If the question is outside the focus area, still answer it briefly and link it back.\n"
+    + (stems ? "\nPast JAMB question stems from this topic, for orientation only. Do not invent or reveal answer keys:\n" + stems + "\n" : "");
+}
+async function scopeStems(sc) {
+  const { tp } = scopeInfo(sc);
+  if (!tp) return "";
+  try {
+    const qs = await loadTopic(tp);
+    let out = "";
+    for (const q of qs) {
+      const line = "- " + (q.y ? "(" + q.y + ") " : "") + stripRich(q.q).replace(/\s+/g, " ").slice(0, 140) + "\n";
+      if (out.length + line.length > 7000) break;
+      out += line;
+    }
+    return out;
+  } catch (e) { return ""; }
+}
+async function aiSend() {
+  const text = av.input.value.trim();
+  if (!text || AI.busy || aiState !== "ready") return;
+  const sample = await getSample();
+  if (!sample) { aiState = "off"; aiUiUpdate(); return; }
+  const key = chatKey(), chat = curChat();
+  const info = scopeInfo(AI.scope);
+  const scope = { sid: AI.scope.sid, tid: AI.scope.tid, tname: info.tname };
+  AI.busy = true; aiUiUpdate();
+  const turn = { role: "assistant", text: "", ask: text.slice(0, 600), scope, aid: uid(), live: true };
+  chat.turns.push({ role: "user", text }, turn);
+  av.input.value = ""; autoGrow();
+  if (chatKey() === key) renderChat();
+  const stems = await scopeStems(AI.scope);
+  const hist = chat.turns.slice(0, -1).filter((t) => t.text).slice(-10).map((t) => ({ role: t.role, content: t.text }));
+  AI.ctl = new AbortController();
+  try {
+    const res = await sample([{ role: "user", content: tutorPrompt(scope, stems) }, ...hist], {
+      signal: AI.ctl.signal, cache: false,
+      onText: ({ text: t }) => { turn.text = t; paintBot(turn); if (turn.node && av.log.contains(turn.node)) { const near = av.log.scrollHeight - av.log.scrollTop - av.log.clientHeight < 120; if (near) av.log.scrollTop = av.log.scrollHeight; } }
+    });
+    turn.text = res.text; turn.interrupted = !!res.truncated;
+  } catch (e) {
+    if (e && e.text) { turn.text = e.text; turn.interrupted = true; }
+    if (!e || e.code !== "cancelled") {
+      const [st, msg] = aiErr(e);
+      turn.err = msg;
+      if (st === "off") aiState = "off";
+    }
+    if (!turn.text && !turn.err) { chat.turns.splice(chat.turns.indexOf(turn) - 1, 2); }
+  } finally {
+    turn.live = false; AI.busy = false; AI.ctl = null;
+    if (chatKey() === key) renderChat(); else paintBot(turn);
+    aiUiUpdate();
+  }
+}
+function askAboutQuestion(q, it) {
+  const lines = [];
+  if (q.p) lines.push(stripRich(q.p).slice(0, 600), "");
+  lines.push(stripRich(q.q));
+  it.order.forEach((oi, pos) => lines.push(LETTERS[pos] + ". " + stripRich(q.o[oi])));
+  const prefill = "Explain this JAMB question properly, including why each wrong option is wrong:\n\n" + lines.join("\n") + "\n\nThe correct answer is " + LETTERS[it.correctPos] + ".";
+  openDock("ai", { sid: (run && run.ctx && run.ctx.subject) || CTX.sid, tid: q.tid, prefill });
+}
+
+/* ---------- buttons under an explanation ---------- */
+function fbTools(q, it) {
+  const have = () => NS.items.some((n) => n.kind === "expl" && n.qid === q.id);
+  const saveBtn = el("button", { type: "button", class: "link", onclick: () => {
+    if (have()) return;
+    addNote({ kind: "expl", qid: q.id, sid: (run && run.ctx && run.ctx.subject) || CTX.sid, tid: q.tid, tname: q.t, qn: q.num, y: q.y == null ? undefined : q.y,
+      ask: stripRich(q.q).replace(/\s+/g, " ").slice(0, 300),
+      text: "Answer: " + LETTERS[it.correctPos] + ". " + stripRich(q.o[q.a]) + "\n" + stripRich(q.e) });
+    paint(); toast("Saved to your notes", "View", () => openDock("notes"));
+  } });
+  const paint = () => { const h = have(); saveBtn.textContent = h ? "Saved to notes ✓" : "＋ Save to notes"; saveBtn.disabled = h; };
+  paint();
+  return el("div", { class: "fbtools" }, saveBtn);
+}
+
+aiState = "off";
+/* ======================= CALCULATOR =======================
+   A floating calculator like the one in CBT exam software: Standard keys with memory, and a Scientific switch.
+   It evaluates with its own parser (no eval), follows the usual order of operations, and works with the keyboard when it has focus. */
+const calcTokRe = /\s*(?:(\d+\.?\d*(?:E[+\-−]?\d+)?|\.\d+(?:E[+\-−]?\d+)?)|(asin\(|acos\(|atan\(|sin\(|cos\(|tan\(|log\(|ln\(|√\()|(π|e)|([+\-−×÷*\/^])|([()])|([%!]))/y;
+function calcTokens(src) {
+  const out = [];
+  let i = 0;
+  src = String(src).replace(/\s+$/, "");
+  while (i < src.length) {
+    calcTokRe.lastIndex = i;
+    const m = calcTokRe.exec(src);
+    if (!m) throw new Error("Invalid input");
+    i = calcTokRe.lastIndex;
+    if (m[1] !== undefined) out.push({ t: "num", v: parseFloat(m[1].replace(/−/g, "-")) });
+    else if (m[2]) out.push({ t: "fn", v: m[2].slice(0, -1) });
+    else if (m[3]) out.push({ t: "const", v: m[3] });
+    else if (m[4]) out.push({ t: "op", v: m[4] === "-" ? "−" : m[4] === "*" ? "×" : m[4] === "/" ? "÷" : m[4] });
+    else if (m[5]) out.push({ t: m[5] });
+    else out.push({ t: "post", v: m[6] });
+  }
+  return out;
+}
+function calcFact(n) {
+  if (!Number.isInteger(n) || n < 0) throw new Error("Invalid input");
+  if (n > 170) throw new Error("Result too large");
+  let r = 1;
+  for (let i = 2; i <= n; i++) r *= i;
+  return r;
+}
+function calcFn(name, x, deg) {
+  const toRad = (v) => (deg ? (v * Math.PI) / 180 : v), fromRad = (v) => (deg ? (v * 180) / Math.PI : v);
+  const tidy = (v) => (Math.abs(v) < 1e-15 ? 0 : v);
+  switch (name) {
+    case "sin": return tidy(Math.sin(toRad(x)));
+    case "cos": return tidy(Math.cos(toRad(x)));
+    case "tan": if (Math.abs(Math.cos(toRad(x))) < 1e-12) throw new Error("Undefined"); return tidy(Math.tan(toRad(x)));
+    case "asin": if (x < -1 || x > 1) throw new Error("Invalid input"); return fromRad(Math.asin(x));
+    case "acos": if (x < -1 || x > 1) throw new Error("Invalid input"); return fromRad(Math.acos(x));
+    case "atan": return fromRad(Math.atan(x));
+    case "log": if (x <= 0) throw new Error("Invalid input"); return Math.log10(x);
+    case "ln": if (x <= 0) throw new Error("Invalid input"); return Math.log(x);
+    case "√": if (x < 0) throw new Error("Invalid input"); return Math.sqrt(x);
+    default: throw new Error("Invalid input");
+  }
+}
+function calcEval(src, deg) {
+  const tk = calcTokens(src);
+  let p = 0;
+  const peek = () => tk[p], next = () => tk[p++];
+  const startsOperand = (t) => !!t && (t.t === "num" || t.t === "const" || t.t === "(" || t.t === "fn");
+  function expr() {
+    let l = term();
+    for (;;) {
+      const t = peek();
+      if (!(t && t.t === "op" && (t.v === "+" || t.v === "−"))) break;
+      next();
+      const r = term();
+      const rv = r.pct ? l.v * r.v : r.v;   // 200 + 10% means 200 + 10% of 200
+      l = { v: t.v === "+" ? l.v + rv : l.v - rv, pct: false };
+    }
+    return l;
+  }
+  function term() {
+    let l = unary();
+    for (;;) {
+      const t = peek();
+      if (t && t.t === "op" && (t.v === "×" || t.v === "÷")) {
+        next();
+        const r = unary();
+        if (t.v === "÷") { if (r.v === 0) throw new Error("Cannot divide by zero"); l = { v: l.v / r.v, pct: false }; }
+        else l = { v: l.v * r.v, pct: false };
+      } else if (startsOperand(t)) { const r = unary(); l = { v: l.v * r.v, pct: false }; }   // 2π, 3(4+1)
+      else break;
+    }
+    return l;
+  }
+  function unary() {
+    const t = peek();
+    if (t && t.t === "op" && (t.v === "−" || t.v === "+")) { next(); const r = unary(); return { v: t.v === "−" ? -r.v : r.v, pct: r.pct }; }
+    return power();
+  }
+  function power() {
+    const b = postfix();
+    const t = peek();
+    if (t && t.t === "op" && t.v === "^") { next(); const e = unary(); const v = Math.pow(b.v, e.v); if (Number.isNaN(v)) throw new Error("Invalid input"); return { v, pct: false }; }
+    return b;
+  }
+  function postfix() {
+    let r = primary();
+    for (;;) {
+      const t = peek();
+      if (!(t && t.t === "post")) break;
+      next();
+      r = t.v === "%" ? { v: r.v / 100, pct: true } : { v: calcFact(r.v), pct: false };
+    }
+    return r;
+  }
+  function primary() {
+    const t = next();
+    if (!t) throw new Error("Invalid input");
+    if (t.t === "num") return { v: t.v, pct: false };
+    if (t.t === "const") return { v: t.v === "π" ? Math.PI : Math.E, pct: false };
+    if (t.t === "(" || t.t === "fn") {
+      const r = expr();
+      if (peek() && peek().t === ")") next();
+      return { v: t.t === "fn" ? calcFn(t.v, r.v, deg) : r.v, pct: false };
+    }
+    throw new Error("Invalid input");
+  }
+  const r = expr();
+  if (p < tk.length) throw new Error("Invalid input");
+  if (!Number.isFinite(r.v)) throw new Error("Result too large");
+  return Number(r.v.toPrecision(12));
+}
+function calcFmt(v) {
+  if (v === 0 || Object.is(v, -0)) return "0";
+  const r = Number(v.toPrecision(12)), a = Math.abs(r);
+  return (a >= 1e15 || a < 1e-9 ? r.toExponential() : String(r)).replace("e", "E").replace(/-/g, "−");
+}
+const calcNum = (s) => parseFloat(String(s).replace(/−/g, "-"));
+
+/* ---------- the calculator's state and keys ---------- */
+const CALC = { expr: "", out: "0", done: false, ans: "0", mem: 0, deg: true, sci: false, err: "", prev: "0" };
+const CALC_POST = /[%!]+$/;
+const calcOpen = (e) => (e.match(/\(/g) || []).length - (e.match(/\)/g) || []).length;
+function calcOperandStart(expr) {   // where the last number, constant or bracketed group begins; -1 when the entry ends in an operator
+  const e = expr.replace(CALC_POST, "");
+  if (!e) return -1;
+  if (e.endsWith(")")) {
+    let d = 0;
+    for (let i = e.length - 1; i >= 0; i--) {
+      if (e[i] === ")") d++;
+      else if (e[i] === "(") {
+        d--;
+        if (d === 0) { const m = /(asin|acos|atan|sin|cos|tan|log|ln|√)$/.exec(e.slice(0, i)); return m ? i - m[1].length : i; }
+      }
+    }
+    return -1;
+  }
+  const m = /(\d+\.?\d*(?:E[+\-−]?\d+)?|\.\d+(?:E[+\-−]?\d+)?|π|e)$/.exec(e);
+  return m ? m.index : -1;
+}
+const calcAnsExpr = () => (CALC.ans.startsWith("−") ? "(" + CALC.ans + ")" : CALC.ans);
+function calcCurrent() {   // the value on the display, or null
+  const C = CALC;
+  if (C.done) return calcNum(C.ans);
+  const e = C.expr.replace(/[+−×÷^]+$/, "");
+  if (!e) return 0;
+  try { return calcEval(e + ")".repeat(Math.max(0, calcOpen(e))), C.deg); } catch (x) { return null; }
+}
+function calcPutValue(str) {   // a recalled value replaces the number being typed, like a calculator's display would
+  const m = /(\d+\.?\d*(?:E[+\-−]?\d+)?|\.\d+)$/.exec(CALC.expr);
+  if (m) CALC.expr = CALC.expr.slice(0, m.index);
+  CALC.expr += str;
+}
+function calcPress(k) {
+  const C = CALC;
+  const fresh = () => { if (C.done) { C.expr = ""; C.done = false; } };
+  const useAns = () => { if (C.done) { C.expr = calcAnsExpr(); C.done = false; } };
+  C.err = "";
+  if (/^\d$/.test(k)) { fresh(); C.expr += k; }
+  else {
+    switch (k) {
+      case ".": {
+        fresh();
+        if (/E[+\-−]?\d*$/.test(C.expr)) break;
+        const tail = /(\d*\.?\d*)$/.exec(C.expr)[1];
+        if (tail.includes(".")) break;
+        C.expr += tail ? "." : "0.";
+        break;
+      }
+      case "+": case "−": case "×": case "÷": case "^": {
+        useAns();
+        if (!C.expr) { if (k === "−") C.expr = "−"; else if (k !== "+") C.expr = "0" + k; break; }
+        if (/[+−×÷^]$/.test(C.expr)) {
+          if (k === "−" && /[×÷^]$/.test(C.expr)) C.expr += "−";   // 2 × −3
+          else if (C.expr.length === 1) C.expr = k === "+" ? "" : k;
+          else C.expr = C.expr.replace(/[+−×÷^]+$/, "") + k;
+        } else if (C.expr.endsWith("(")) { if (k === "−") C.expr += "−"; }
+        else C.expr += k;
+        break;
+      }
+      case "(": fresh(); C.expr += "("; break;
+      case ")": if (calcOpen(C.expr) > 0 && /[\d)πe%!]$/.test(C.expr)) C.expr += ")"; break;
+      case "π": case "e": fresh(); C.expr += k; break;
+      case "EXP": if (!C.done && /\d$/.test(C.expr) && !/E[+\-−]?\d*$/.test(C.expr)) C.expr += "E"; break;
+      case "sin": case "cos": case "tan": case "asin": case "acos": case "atan": case "log": case "ln": case "√": {
+        useAns();
+        const s = calcOperandStart(C.expr);
+        C.expr = s >= 0 ? C.expr.slice(0, s) + k + "(" + C.expr.slice(s) + ")" : C.expr + k + "(";
+        break;
+      }
+      case "sq": { useAns(); if (calcOperandStart(C.expr) >= 0) C.expr += "^2"; break; }
+      case "inv": { useAns(); const s = calcOperandStart(C.expr); if (s >= 0) C.expr = C.expr.slice(0, s) + "1÷(" + C.expr.slice(s) + ")"; break; }
+      case "pow10": case "powe": {
+        useAns();
+        const base = k === "pow10" ? "10" : "e", s = calcOperandStart(C.expr);
+        C.expr = s >= 0 ? C.expr.slice(0, s) + base + "^(" + C.expr.slice(s) + ")" : C.expr + base + "^(";
+        break;
+      }
+      case "!": case "%": { useAns(); if (calcOperandStart(C.expr) >= 0 && !C.expr.endsWith(k)) C.expr += k; break; }
+      case "neg": {
+        useAns();
+        const m = /\(−(\d+\.?\d*(?:E[+\-−]?\d+)?|\.\d+)\)$/.exec(C.expr);
+        if (m) C.expr = C.expr.slice(0, m.index) + m[1];
+        else {
+          const n = /(\d+\.?\d*(?:E[+\-−]?\d+)?|\.\d+)$/.exec(C.expr);
+          if (n) C.expr = C.expr.slice(0, n.index) + "(−" + n[1] + ")";
+        }
+        break;
+      }
+      case "ans": fresh(); calcPutValue(calcAnsExpr()); break;
+      case "mc": C.mem = 0; break;
+      case "mr": fresh(); calcPutValue(C.mem < 0 ? "(" + calcFmt(C.mem) + ")" : calcFmt(C.mem)); break;
+      case "m+": case "m-": case "ms": {
+        const v = calcCurrent();
+        if (v == null) { C.err = "Finish the entry first"; break; }
+        C.mem = k === "ms" ? v : k === "m+" ? C.mem + v : C.mem - v;
+        C.mem = Number(C.mem.toPrecision(12));
+        break;
+      }
+      case "bs": {
+        if (C.done) { C.done = false; break; }
+        const f = /(asin|acos|atan|sin|cos|tan|log|ln|√)\($/.exec(C.expr);
+        C.expr = f ? C.expr.slice(0, f.index) : C.expr.slice(0, -1);
+        break;
+      }
+      case "ce": {
+        if (C.done) { C.expr = ""; C.done = false; C.prev = "0"; break; }
+        C.expr = C.expr.replace(/(\d+\.?\d*(?:E[+\-−]?\d*)?|\.\d+|π|e)$/, "");
+        break;
+      }
+      case "c": C.expr = ""; C.done = false; C.prev = "0"; break;
+      case "deg": C.deg = !C.deg; break;
+      case "=": {
+        if (!C.expr || C.done) break;
+        let e = C.expr.replace(/[+−×÷^]+$/, "");
+        if (!e) break;
+        e += ")".repeat(Math.max(0, calcOpen(e)));
+        try {
+          const v = calcEval(e, C.deg), s = calcFmt(v);
+          C.expr = e; C.ans = s; C.out = s; C.done = true; C.prev = s;
+        } catch (x) { C.err = x && x.message ? x.message : "Invalid input"; }
+        break;
+      }
+      default: break;
+    }
+  }
+  calcPaint();
+}
+function calcPreview() {
+  const C = CALC;
+  if (/^−?[\d.]*$/.test(C.expr)) return C.expr || "0";   // a plain number is shown as typed
+  const e = C.expr.replace(/[+−×÷^]+$/, "");
+  try { C.prev = calcFmt(calcEval(e + ")".repeat(Math.max(0, calcOpen(e))), C.deg)); } catch (x) { /* keep the last good value */ }
+  return C.prev;
+}
+
+/* ---------- the panel ---------- */
+const CALC_KEYS_STD = [
+  [["MC", "mc", "mem", "Memory clear"], ["MR", "mr", "mem", "Memory recall"], ["M+", "m+", "mem", "Memory add"], ["M−", "m-", "mem", "Memory subtract"], ["MS", "ms", "mem", "Memory store"]],
+  [["%", "%", "fn", "Percent"], ["CE", "ce", "fn", "Clear entry"], ["C", "c", "fn", "Clear all"], ["⌫", "bs", "fn", "Backspace"]],
+  [["1/x", "inv", "fn", "Reciprocal"], ["x²", "sq", "fn", "Square"], ["√", "√", "fn", "Square root"], ["÷", "÷", "op", "Divide"]],
+  [["7", "7"], ["8", "8"], ["9", "9"], ["×", "×", "op", "Multiply"]],
+  [["4", "4"], ["5", "5"], ["6", "6"], ["−", "−", "op", "Minus"]],
+  [["1", "1"], ["2", "2"], ["3", "3"], ["+", "+", "op", "Plus"]],
+  [["±", "neg", "fn", "Change sign"], ["0", "0"], [".", "."], ["=", "=", "eq", "Equals"]]
+];
+const CALC_KEYS_SCI = [
+  [["sin", "sin", "fn"], ["cos", "cos", "fn"], ["tan", "tan", "fn"], ["π", "π", "fn", "Pi"], ["e", "e", "fn", "Euler's number"]],
+  [["sin⁻¹", "asin", "fn", "Inverse sine"], ["cos⁻¹", "acos", "fn", "Inverse cosine"], ["tan⁻¹", "atan", "fn", "Inverse tangent"], ["(", "(", "fn", "Open bracket"], [")", ")", "fn", "Close bracket"]],
+  [["log", "log", "fn", "Log base 10"], ["ln", "ln", "fn", "Natural log"], ["10ˣ", "pow10", "fn", "Ten to the power"], ["eˣ", "powe", "fn", "e to the power"], ["xʸ", "^", "fn", "x to the power y"]],
+  [["n!", "!", "fn", "Factorial"], ["EXP", "EXP", "fn", "Times ten to the power"], ["Ans", "ans", "fn", "Last answer"], ["DEG", "deg", "fn deg", "Switch degrees and radians"]]
+];
+const calcScreenExpr = el("div", { class: "calc-expr num", id: "calc-expr" });
+const calcScreenOut = el("div", { class: "calc-out num", id: "calc-out", "aria-live": "polite" });
+const calcFlags = el("span", { class: "calc-flags", id: "calc-flags" });
+const calcStd = el("div", { class: "calc-grid calc-std" });
+const calcSci = el("div", { class: "calc-grid calc-sci", hidden: true });
+const calcModeStd = el("button", { type: "button", id: "calc-mode-std", "aria-pressed": "true", text: "Standard", onclick: () => calcSetMode(false) });
+const calcModeSci = el("button", { type: "button", id: "calc-mode-sci", "aria-pressed": "false", text: "Scientific", onclick: () => calcSetMode(true) });
+const calcHead = el("div", { class: "calc-head", id: "calc-head" },
+  el("strong", { text: "Calculator" }),
+  el("div", { class: "seg", role: "group", "aria-label": "Calculator type" }, calcModeStd, calcModeSci),
+  el("button", { type: "button", class: "calc-x", id: "calc-close", "aria-label": "Close calculator", text: "✕", onclick: () => closeCalc() }));
+const calcPanel = el("section", { class: "calc", id: "calc", role: "dialog", "aria-label": "Calculator", tabindex: "-1", hidden: true },
+  calcHead, el("div", { class: "calc-screen" }, calcFlags, calcScreenExpr, calcScreenOut), calcSci, calcStd);
+function calcBuildKeys() {
+  const make = (rows, host) => rows.forEach((row) => row.forEach(([label, k, cls, aria]) => {
+    host.append(el("button", { type: "button", class: "ckey " + (cls || "dig") + (row.length === 5 && host === calcStd ? " five" : ""), "data-k": k, "aria-label": aria || null, text: label,
+      onmousedown: (e) => e.preventDefault(), onclick: () => calcPress(k) }));
+  }));
+  make(CALC_KEYS_STD, calcStd);
+  make(CALC_KEYS_SCI, calcSci);
+}
+calcBuildKeys();
+function calcPaint() {
+  const C = CALC;
+  calcScreenExpr.textContent = C.done ? C.expr + " =" : C.expr;
+  calcScreenExpr.scrollLeft = calcScreenExpr.scrollWidth;
+  calcScreenOut.textContent = C.err ? C.err : C.done ? C.out : calcPreview();
+  calcScreenOut.classList.toggle("err", !!C.err);
+  calcScreenOut.classList.toggle("final", C.done && !C.err);
+  calcFlags.textContent = [C.mem !== 0 ? "M" : "", C.sci ? (C.deg ? "DEG" : "RAD") : ""].filter(Boolean).join("  ");
+  const degKey = calcSci.querySelector('[data-k="deg"]');
+  if (degKey) degKey.textContent = C.deg ? "DEG" : "RAD";
+}
+function calcSetMode(sci) {
+  CALC.sci = sci;
+  calcSci.hidden = !sci;
+  calcModeStd.setAttribute("aria-pressed", String(!sci)); calcModeSci.setAttribute("aria-pressed", String(sci));
+  calcPanel.classList.toggle("is-sci", sci);
+  calcPaint(); calcClamp();
+}
+function calcPlace(x, y) {
+  const w = calcPanel.offsetWidth, h = calcPanel.offsetHeight;
+  const nx = Math.min(Math.max(8, x), Math.max(8, window.innerWidth - w - 8));
+  const ny = Math.min(Math.max(8, y), Math.max(8, window.innerHeight - h - 8));
+  calcPanel.style.left = nx + "px"; calcPanel.style.top = ny + "px";
+}
+function calcClamp() { if (!calcPanel.hidden) calcPlace(calcPanel.offsetLeft, calcPanel.offsetTop); }
+let calcPlaced = false, calcDrag = null;
+function openCalc() {
+  calcPanel.hidden = false;
+  calcFab.setAttribute("aria-expanded", "true");
+  if (!calcPlaced) {
+    calcPlaced = true;
+    calcPlace(window.innerWidth - calcPanel.offsetWidth - 16, window.innerHeight - calcPanel.offsetHeight - 84);
+  } else calcClamp();
+  calcPaint();
+  calcPanel.focus({ preventScroll: true });
+}
+function closeCalc() {
+  calcPanel.hidden = true;
+  calcFab.setAttribute("aria-expanded", "false");
+  calcFab.focus({ preventScroll: true });
+}
+function toggleCalc() { if (calcPanel.hidden) openCalc(); else closeCalc(); }
+calcHead.addEventListener("pointerdown", (e) => {
+  if (e.target.closest("button")) return;
+  calcDrag = { dx: e.clientX - calcPanel.offsetLeft, dy: e.clientY - calcPanel.offsetTop };
+  try { calcHead.setPointerCapture(e.pointerId); } catch (x) { /* dragging still works without capture */ }
+  e.preventDefault(); calcPanel.focus({ preventScroll: true });
+});
+calcHead.addEventListener("pointermove", (e) => { if (calcDrag) calcPlace(e.clientX - calcDrag.dx, e.clientY - calcDrag.dy); });
+["pointerup", "pointercancel"].forEach((t) => calcHead.addEventListener(t, () => { calcDrag = null; }));
+window.addEventListener("resize", calcClamp);
+const CALC_KEYMAP = { Enter: "=", "=": "=", Backspace: "bs", Delete: "ce", "*": "×", x: "×", "/": "÷", "-": "−", "+": "+", "^": "^", "(": "(", ")": ")", "%": "%", "!": "!", ".": ".", ",": "." };
+calcPanel.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === "Escape") { e.preventDefault(); closeCalc(); return; }
+  if (e.target.closest && e.target.closest("button") && (e.key === "Enter" || e.key === " ")) return;   // keyboard users press the focused key
+  let k = null;
+  if (/^\d$/.test(e.key)) k = e.key;
+  else if (e.key === "c" || e.key === "C") k = "c";
+  else if (CALC_KEYMAP[e.key]) k = CALC_KEYMAP[e.key];
+  if (k) { e.preventDefault(); calcPress(k); }
+});
+document.body.append(calcPanel);
+calcPaint();
+function noteAttrs(q) {   // where a question sits, so a note made from it can say so
+  return { "data-sid": (run && run.ctx && run.ctx.subject) || CTX.sid || "", "data-tid": q.tid || "", "data-tname": stripRich(q.t || ""), "data-qn": q.num, "data-y": q.y };
+}
+
+/* ---------- the database and sign-in: Google Firebase (Authentication + Cloud Firestore) ----------
+   config.js sets window.JCBT_CONFIG. Those values identify the project and are meant to be public;
+   what protects the data is the set of database rules published in the Firebase console. */
+async function makeBackend() {
+  const cfg = window.JCBT_CONFIG;
+  if (!cfg || !cfg.apiKey || !cfg.projectId) return null;
+  const SDK = "https://www.gstatic.com/firebasejs/13.4.0/";
+  const [A, U, F] = await Promise.all([import(SDK + "firebase-app.js"), import(SDK + "firebase-auth.js"), import(SDK + "firebase-firestore.js")]);
+  const app = A.initializeApp(cfg);
+  const auth = U.getAuth(app);
+  const db = F.getFirestore(app);
+  /* the rules compare against the sign-in token, so the email and its verified flag are read from the token */
+  const shape = async (u, fresh) => {
+    const t = await u.getIdTokenResult(fresh === true);
+    return { uid: u.uid, email: t.claims.email || u.email, verified: t.claims.email_verified === true };
+  };
+  const doc = (p) => F.doc(db, p);
+  return {
+    watch(cb) {
+      U.onAuthStateChanged(auth, async (u) => {
+        if (!u) return cb(null);
+        /* offline with an old token: carry on, so the screen can say there is no connection */
+        try { cb(await shape(u)); } catch (e) { cb({ uid: u.uid, email: u.email, verified: u.emailVerified === true }); }
+      });
+    },
+    signUp: async (email, pw) => { await U.createUserWithEmailAndPassword(auth, email, pw); },
+    signIn: async (email, pw) => { await U.signInWithEmailAndPassword(auth, email, pw); },
+    signOut: () => U.signOut(auth),
+    reset: (email) => U.sendPasswordResetEmail(auth, email),
+    sendVerify: async () => { if (auth.currentUser) await U.sendEmailVerification(auth.currentUser); },
+    reload: async () => { await U.reload(auth.currentUser); return shape(auth.currentUser, true); },
+    get: async (path) => { const s = await F.getDoc(doc(path)); return s.exists() ? s.data() : null; },
+    set: (path, data) => F.setDoc(doc(path), data),
+    update: (path, data) => F.updateDoc(doc(path), data),
+    del: (path) => F.deleteDoc(doc(path)),
+    list: async (path) => (await F.getDocs(F.collection(db, path))).docs.map((d) => ({ id: d.id, data: d.data() })),
+    add: async (path, data) => { await F.addDoc(F.collection(db, path), data); }
+  };
+}
+
+/* ======================= J-CBT-Prac: accounts, subjects, feedback and the admin hub =======================
+   Everything that needs a server goes through J.be (see backend-firebase.js). The database rules decide what
+   each account may read or write; the screens here only reflect them. */
+const FREE = "sample";
+const CREDIT = "Chemistry topic questions and worked answers from JAMB REMIX, used with the compiler's permission. “Extra practice” questions are original.";
+const BASE_KEYS = Object.assign({}, KEYS);
+const J = { be: null, user: null, profile: null, admin: false, grants: new Set(), catalog: [], pendingName: "", epoch: 0, adminTab: "people" };
+const wait = (p, ms) => withTimeout(p, ms || 20000);
+
+function errText(e) {
+  const c = (e && e.code) || "";
+  const map = {
+    "auth/email-already-in-use": "That email already has an account. Sign in instead.",
+    "auth/invalid-email": "That email address does not look right.",
+    "auth/missing-email": "Type your email first.",
+    "auth/weak-password": "Choose a longer password (at least 6 characters).",
+    "auth/password-does-not-meet-requirements": "That password does not meet the rules. Try a longer one with numbers.",
+    "auth/invalid-credential": "The email or password is not correct.",
+    "auth/wrong-password": "The email or password is not correct.",
+    "auth/user-not-found": "The email or password is not correct.",
+    "auth/user-disabled": "This account has been switched off.",
+    "auth/too-many-requests": "Too many tries. Wait a few minutes, then try again.",
+    "auth/network-request-failed": "No connection. Check your data or Wi-Fi and try again.",
+    "auth/operation-not-allowed": "Email sign-in is not switched on yet. (Owner: enable Email/password in Firebase.)",
+    "permission-denied": "The database refused that. (Owner: check that the rules are published.)",
+    "unavailable": "No connection. Check your data or Wi-Fi and try again.",
+    "timeout": "That took too long. Check your connection and try again.",
+    "bad-pack": "That is not a J-CBT-Prac content file.",
+    "resource-exhausted": "The free daily limit has been reached. Try again tomorrow."
+  };
+  return map[c] || "Something went wrong" + (c ? " (" + c + ")" : "") + ". Try again.";
+}
+const msgLine = () => el("p", { class: "msg", role: "status" });
+function say(node, text, bad) { node.textContent = text; node.className = "msg " + (bad ? "err" : "ok"); }
+
+/* ---------- session ---------- */
+function cleanName(s) {
+  let chars = Array.from(String(s || "").replace(/\s+/g, " ").trim()).slice(0, 30);
+  if (chars.length < 2) chars = Array.from("user " + chars.join(""));
+  return chars.join("");
+}
+/* notes, progress and scores are kept apart for each account that uses this device */
+function useAccountStorage(userId) {
+  Object.keys(BASE_KEYS).forEach((k) => { if (k !== "prefs") KEYS[k] = BASE_KEYS[k] + ":" + userId; });
+  PROG = null;
+}
+function watermark(name) {
+  document.querySelectorAll(".watermark").forEach((n) => n.remove());
+  if (!name) return;
+  const safe = name.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='300' height='200'><text x='20' y='120' transform='rotate(-24 150 100)' font-family='sans-serif' font-size='16' fill='#6b7f76'>" + safe + "</text></svg>";
+  const layer = el("div", { class: "watermark", "aria-hidden": "true" });
+  layer.style.backgroundImage = 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+  document.body.append(layer);
+}
+function resetSession() {
+  stopTimer(); run = null;
+  if (dockOpen) closeDock();
+  calcPanel.hidden = true; bubble.hidden = true;
+  NS.items = []; NS.col = null; NS.mode = "device"; NS.pendingDel = new Set(); NS.dirty = new Set(); NS.chain = new Map();
+  dockPanel.querySelectorAll("textarea, input[type=text]").forEach((v) => { v.value = ""; });
+  if (toastEl) { toastEl.remove(); toastEl = null; }
+  PROG = null; TOPIC_CACHE.clear(); MANIFEST = null;
+  J.user = null; J.profile = null; J.admin = false; J.grants = new Set(); J.catalog = []; J.adminTab = "people";
+  setup.years = new Set();
+  watermark("");
+  notesChanged();
+}
+async function saveProfile() {
+  const path = "users/" + J.user.uid;
+  const old = await wait(J.be.get(path));
+  J.profile = {
+    username: cleanName((old && old.username) || J.pendingName || J.user.email.split("@")[0]),
+    email: J.user.email, verified: J.user.verified,
+    joinedAt: (old && old.joinedAt) || Date.now(), seenAt: Date.now()
+  };
+  await wait(J.be.set(path, J.profile));
+}
+async function checkAdmin() {
+  try { await wait(J.be.get("admin/check")); return true; }
+  catch (e) { if (e && e.code === "permission-denied") return false; throw e; }
+}
+function cleanSubject(id, d) {
+  if (!d || typeof d.name !== "string" || !Array.isArray(d.topics)) return null;
+  return { id, name: d.name, order: Number(d.order) || 0, topics: d.topics.filter((t) => t && typeof t.id === "string" && typeof t.name === "string") };
+}
+function buildManifest() {
+  const subjects = J.catalog.slice().sort((a, b) => a.order - b.order || a.id.localeCompare(b.id)).map((c) => ({
+    id: c.id, name: c.name,
+    locked: !(J.admin || c.id === FREE || J.grants.has(c.id)),
+    topics: c.topics.map((t) => Object.assign({}, t, { file: "content/" + c.id + "/" + t.id }))
+  }));
+  return { subjects };
+}
+async function loadAccess() {
+  const [cat, grant] = await wait(Promise.all([J.be.list("catalog"), J.be.get("grants/" + J.user.uid)]));
+  J.catalog = cat.map((r) => cleanSubject(r.id, r.data)).filter(Boolean);
+  J.grants = new Set(grant && Array.isArray(grant.subjects) ? grant.subjects : []);
+  MANIFEST = buildManifest();
+  TOPIC_CACHE.clear();
+}
+async function jGetJSON(path) {
+  if (path === "data/manifest.json") return buildManifest();
+  const m = /^content\/([\w-]+)\/([\w-]+)$/.exec(path);
+  const subj = m && J.catalog.find((c) => c.id === m[1]);
+  const t = subj && subj.topics.find((x) => x.id === m[2]);
+  if (!t) throw new Error("Unknown topic");
+  const docs = await wait(Promise.all(Array.from({ length: t.parts }, (_, i) => J.be.get("content/" + subj.id + "/parts/" + t.id + "-" + i))), 60000);
+  if (docs.some((d) => !d || typeof d.json !== "string")) throw new Error("This topic is missing");
+  return JSON.parse(docs.map((d) => d.json).join(""));
+}
+function jNotesCol() {
+  if (!J.be || !J.user) return null;
+  const base = "users/" + J.user.uid + "/notes", be = J.be;
+  return {
+    get: async () => ({ docs: (await be.list(base)).map((r) => ({ id: r.id, data: () => r.data })) }),
+    doc: (id) => ({ set: (v) => be.set(base + "/" + id, v), delete: () => be.del(base + "/" + id) })
+  };
+}
+function pickSubject() {
+  const open = MANIFEST.subjects.filter((s) => !s.locked);
+  const cur = MANIFEST.subjects.find((s) => s.id === setup.subject);
+  if (!cur || cur.locked) setup.subject = ((open.find((s) => s.id !== FREE) || open[0] || MANIFEST.subjects[0]) || { id: FREE }).id;
+}
+
+async function onUser(u) {
+  const epoch = ++J.epoch;
+  if (!u) { resetSession(); document.body.classList.add("locked"); renderAuth(); return; }
+  resetSession();
+  J.user = u;
+  document.body.classList.add("locked");
+  renderLoading("Opening your account…");
+  try {
+    useAccountStorage(u.uid);
+    await saveProfile();
+    J.admin = await checkAdmin();
+    await loadAccess();
+  } catch (e) { if (epoch === J.epoch) renderBroken(e); return; }
+  if (epoch !== J.epoch) return;
+  J.pendingName = "";
+  document.body.classList.remove("locked");
+  notesLoadLocal(); notesChanged(); notesConnect();
+  watermark(J.admin ? "" : J.profile.username);
+  pickSubject();
+  renderHome();
+}
+async function signOutNow() {
+  try { await J.be.signOut(); } catch (e) { toast(errText(e)); }
+}
+
+/* ---------- screens before sign-in ---------- */
+const brand = (lede) => masthead("JAMB UTME · CBT PRACTICE", "J-CBT-Prac", lede);
+function renderLoading(text) { mount(el("div", { class: "wrap" }, brand(), el("p", { class: "note", role: "status", text }))); }
+function renderBroken(e) {
+  mount(el("div", { class: "wrap" }, brand(), el("div", { class: "errbox", role: "alert" },
+    el("p", { text: errText(e) }),
+    el("div", { class: "row" },
+      el("button", { type: "button", class: "btn primary", text: "Try again", onclick: () => onUser(J.user) }),
+      el("button", { type: "button", class: "btn ghost", text: "Sign out", onclick: signOutNow })))));
+}
+function renderSetupNeeded(detail) {
+  mount(el("div", { class: "wrap" }, brand(), el("div", { class: "errbox", role: "alert" },
+    el("p", { text: detail || "This site is not connected to its database yet. The owner needs to add the Firebase settings to config.js." }))));
+}
+
+function renderAuth(mode) {
+  const creating = mode === "up";
+  const msg = msgLine();
+  const field = (id, label, props) => {
+    const input = el("input", Object.assign({ id, class: "field" }, props));
+    return { input, nodes: [el("label", { for: id, text: label }), input] };
+  };
+  const name = field("a-name", "Username", { type: "text", maxlength: "30", autocomplete: "nickname" });
+  const email = field("a-email", "Email", { type: "email", autocomplete: "email", autocapitalize: "none", spellcheck: "false" });
+  const pw = field("a-pw", creating ? "Password (6 characters or more)" : "Password", { type: "password", autocomplete: creating ? "new-password" : "current-password" });
+  const adult = el("input", { type: "checkbox", id: "a-adult" });
+  const go = el("button", { type: "submit", class: "btn primary", id: "a-go", text: creating ? "Create account" : "Sign in" });
+
+  const form = el("form", { class: "lockform", novalidate: true, onsubmit: async (e) => {
+    e.preventDefault();
+    if (go.disabled) return;
+    const mail = email.input.value.trim(), word = pw.input.value;
+    if (creating && Array.from(name.input.value.trim()).length < 2) return say(msg, "Choose a username of at least 2 characters.", true);
+    if (!mail) return say(msg, "Type your email.", true);
+    if (word.length < 6) return say(msg, creating ? "Choose a password of at least 6 characters." : "Type your password.", true);
+    if (creating && !adult.checked) return say(msg, "This test round is for people aged 18 or over. Tick the box if that is you.", true);
+    go.disabled = true; say(msg, "Please wait…");
+    try {
+      if (creating) {
+        J.pendingName = name.input.value.trim();
+        await J.be.signUp(mail, word);
+        J.be.sendVerify().catch(() => {});
+      } else await J.be.signIn(mail, word);
+    } catch (x) { go.disabled = false; say(msg, errText(x), true); }
+  } },
+    creating ? name.nodes : null, email.nodes, pw.nodes,
+    el("label", { class: "check" }, el("input", { type: "checkbox", id: "a-show", onchange: (e) => { pw.input.type = e.target.checked ? "text" : "password"; } }), "Show password"),
+    creating ? el("label", { class: "check" }, adult, "I am 18 or older") : null,
+    creating ? el("p", { class: "note", text: "We store your username, email, notes and the messages you send, so the app can work. Ask the person who invited you if you want them deleted." }) : null,
+    go, msg,
+    creating ? null : el("button", { type: "button", class: "link", id: "a-forgot", text: "Forgot password?", onclick: async () => {
+      const mail = email.input.value.trim();
+      if (!mail) return say(msg, "Type your email first, then tap Forgot password.", true);
+      try { await J.be.reset(mail); say(msg, "If that email has an account, a reset link is on its way. Check spam too."); }
+      catch (x) { say(msg, errText(x), true); }
+    } }));
+
+  const seg = el("div", { class: "seg", role: "group", "aria-label": "Sign in or create an account" },
+    el("button", { type: "button", id: "a-tab-in", "aria-pressed": String(!creating), text: "Sign in", onclick: () => renderAuth("in") }),
+    el("button", { type: "button", id: "a-tab-up", "aria-pressed": String(creating), text: "Create account", onclick: () => renderAuth("up") }));
+
+  mount(el("div", { class: "wrap" },
+    brand("Timed mock exams and practice with worked answers. An independent practice tool, not affiliated with JAMB."),
+    J.be.preview ? J.be.preview() : null,
+    el("section", { class: "block" }, seg, form)));
+}
+
+/* ---------- parts of the signed-in screens ---------- */
+function accountBar() {
+  const bar = el("div", { class: "acct" },
+    el("span", { class: "muted who", text: J.profile.username + (J.admin ? " (admin)" : "") }),
+    J.admin ? el("button", { type: "button", class: "btn small primary", id: "go-admin", text: "Admin", onclick: () => renderAdmin() }) : null,
+    el("button", { type: "button", class: "btn small", id: "go-feedback", text: "Feedback", onclick: renderFeedback }),
+    el("button", { type: "button", class: "btn small ghost", id: "sign-out", text: "Sign out", onclick: signOutNow }));
+  if (J.user.verified) return bar;
+  const msg = msgLine();
+  return el("div", { class: "stack top" }, bar, el("div", { class: "verify" },
+    el("p", { class: "note", text: "Your email is not verified yet. Open the link we sent (check spam), then tap “I've verified”." }),
+    el("div", { class: "row" },
+      el("button", { type: "button", class: "btn small", id: "verified-btn", text: "I've verified", onclick: async () => {
+        try {
+          const u = await wait(J.be.reload());
+          if (!u.verified) return say(msg, "Not verified yet. Open the link in the email first.", true);
+          await onUser(u);
+        } catch (x) { say(msg, errText(x), true); }
+      } }),
+      el("button", { type: "button", class: "btn small ghost", text: "Send the email again", onclick: async () => {
+        try { await J.be.sendVerify(); say(msg, "Sent. Check your inbox and spam."); } catch (x) { say(msg, errText(x), true); }
+      } })),
+    msg));
+}
+/* tries three things an ordinary account must never manage; the writing test re-saves only what the account already has */
+async function testTheLock(subj) {
+  const refused = async (attempt) => {
+    try { await wait(attempt()); return false; }
+    catch (e) { if (e && e.code === "permission-denied") return true; throw e; }
+  };
+  const open = [];
+  const t = subj.topics[0];
+  if (t && !(await refused(() => J.be.get("content/" + subj.id + "/parts/" + t.id + "-0")))) open.push("read locked questions");
+  if (!(await refused(() => J.be.set("grants/" + J.user.uid, { subjects: [...J.grants] })))) open.push("change its own subjects");
+  if (!(await refused(() => J.be.list("users")))) open.push("see other accounts");
+  return open;
+}
+function lockedPanel(subj) {
+  const msg = msgLine(), lockMsg = msgLine();
+  return el("div", { class: "panel", role: "tabpanel" }, el("section", { class: "block", id: "locked-panel" },
+    el("div", { class: "block-head" }, el("h2", { text: subj.name + " is locked" })),
+    el("p", { class: "note", text: "Ask the person who invited you to switch it on for your username, " + J.profile.username + ". Then tap “Check again”." }),
+    el("div", { class: "row" }, el("button", { type: "button", class: "btn primary", id: "check-again", text: "Check again", onclick: async () => {
+      try {
+        await loadAccess();
+        const now = MANIFEST.subjects.find((s) => s.id === subj.id);
+        if (now && now.locked) say(msg, "Still locked.", true); else renderHome();
+      } catch (x) { say(msg, errText(x), true); }
+    } }),
+    J.admin ? null : el("button", { type: "button", class: "btn ghost", id: "test-lock", text: "Test the lock", onclick: async () => {
+      say(lockMsg, "Testing…");
+      try {
+        const open = await testTheLock(subj);
+        if (open.length) say(lockMsg, "WARNING: this account was able to " + open.join(" and to ") + ". The owner should stop sharing the site and publish the database rules again.", true);
+        else say(lockMsg, "Lock works: the database refused all three tests.");
+      } catch (x) { say(lockMsg, errText(x), true); }
+    } })),
+    msg, lockMsg));
+}
+
+/* ---------- feedback, install help, privacy ---------- */
+const backHome = () => el("button", { type: "button", class: "link back", text: "← All topics", onclick: renderHome });
+function renderFeedback() {
+  stopTimer(); run = null;
+  const msg = msgLine();
+  const box = el("textarea", { id: "fb-text", class: "field area", rows: "5", maxlength: "2000", "aria-label": "Your message" });
+  const send = el("button", { type: "button", class: "btn primary", id: "fb-send", text: "Send", onclick: async () => {
+    const text = box.value.trim();
+    if (!text) return say(msg, "Write your message first.", true);
+    send.disabled = true;
+    try {
+      await wait(J.be.add("feedback", { uid: J.user.uid, text: text.slice(0, 2000), at: Date.now(), done: false }));
+      box.value = ""; say(msg, "Sent. Thank you.");
+    } catch (x) { say(msg, errText(x), true); }
+    send.disabled = false;
+  } });
+  mount(el("div", { class: "wrap" }, backHome(),
+    masthead("BETA TEST", "Feedback", "Report a wrong answer (give the topic and question number), a problem, or an idea.", true),
+    el("section", { class: "block" }, box, el("div", { class: "row" }, send), msg),
+    el("section", { class: "block" }, el("div", { class: "block-head" }, el("h2", { text: "Put it on your home screen" })),
+      el("p", { class: "note", text: "Android (Chrome): open the ⋮ menu and choose “Add to Home screen”." }),
+      el("p", { class: "note", text: "iPhone (Safari): tap Share, then “Add to Home Screen”." })),
+    el("section", { class: "block" }, el("div", { class: "block-head" }, el("h2", { text: "What is stored" })),
+      el("p", { class: "note", text: "Your username, email, notes and messages are stored online. Your scores and progress stay on this phone. Ask the person who invited you if you want your account deleted." }))));
+}
+
+/* ---------- admin hub ---------- */
+async function renderAdmin(tab, notice) {
+  if (!J.admin) return renderHome();
+  stopTimer(); run = null;
+  J.adminTab = tab || J.adminTab;
+  const body = el("div", { class: "stack", id: "admin-body" }, el("p", { class: "note", role: "status", text: "Loading…" }));
+  const seg = el("div", { class: "seg", role: "group", "aria-label": "Admin sections" },
+    [["people", "People"], ["feedback", "Feedback"], ["subjects", "Subjects"]].map(([k, label]) =>
+      el("button", { type: "button", id: "adm-" + k, "aria-pressed": String(J.adminTab === k), text: label, onclick: () => renderAdmin(k) })));
+  mount(el("div", { class: "wrap" }, backHome(), masthead("ADMIN", "Control hub", "Only your account can open this page.", true),
+    el("section", { class: "block" }, seg, body)));
+  const build = { people: adminPeople, feedback: adminFeedback, subjects: adminSubjects }[J.adminTab];
+  try { body.replaceChildren(...(await build(notice)).filter(Boolean)); }
+  catch (e) { body.replaceChildren(el("div", { class: "errbox", role: "alert" }, el("p", { text: errText(e) }),
+    el("button", { type: "button", class: "btn primary", text: "Try again", onclick: () => renderAdmin() }))); }
+}
+async function adminPeople() {
+  const [users, grants] = await wait(Promise.all([J.be.list("users"), J.be.list("grants")]));
+  const given = new Map(grants.map((r) => [r.id, new Set(Array.isArray(r.data.subjects) ? r.data.subjects : [])]));
+  const sellable = J.catalog.filter((c) => c.id !== FREE);
+  users.sort((a, b) => (b.data.joinedAt || 0) - (a.data.joinedAt || 0));
+  const msg = msgLine();
+  const card = (u) => {
+    const mine = u.id === J.user.uid;
+    const set = given.get(u.id) || new Set();
+    const switches = sellable.map((c) => {
+      const b = el("button", { type: "button", class: "btn small switch", "data-subject": c.id });
+      const paint = () => { const on = set.has(c.id); b.setAttribute("aria-pressed", String(on)); b.textContent = c.name + ": " + (on ? "On" : "Off"); };
+      b.addEventListener("click", async () => {
+        b.disabled = true;
+        const next = new Set(set);
+        if (next.has(c.id)) next.delete(c.id); else next.add(c.id);
+        try {
+          await wait(J.be.set("grants/" + u.id, { subjects: [...next] }));
+          set.clear(); next.forEach((x) => set.add(x)); given.set(u.id, set);
+          say(msg, c.name + (set.has(c.id) ? " switched on for " : " switched off for ") + (u.data.username || "this account") + ".");
+        } catch (x) { say(msg, errText(x), true); }
+        b.disabled = false; paint();
+      });
+      paint();
+      return b;
+    });
+    return el("div", { class: "person", "data-email": u.data.email || "" },
+      el("strong", { text: (u.data.username || "(no name)") + (mine ? " (you)" : "") }),
+      el("span", { class: "muted small-text", text: (u.data.email || "") + (u.data.verified ? " · verified" : " · not verified") }),
+      el("span", { class: "muted small-text", text: "Joined " + fmtDate(u.data.joinedAt) + " · last visit " + fmtDate(u.data.seenAt) }),
+      mine ? el("span", { class: "note", text: "Your admin account opens every subject." })
+        : sellable.length ? el("div", { class: "row" }, switches) : el("span", { class: "note", text: "Load a subject first (Subjects section)." }));
+  };
+  const cards = users.map((u) => ({ node: card(u), text: ((u.data.username || "") + " " + (u.data.email || "")).toLowerCase() }));
+  const find = el("input", { type: "text", id: "find-user", class: "field", placeholder: "Search name or email", "aria-label": "Search name or email",
+    oninput: () => { const q = find.value.trim().toLowerCase(); cards.forEach((c) => { c.node.hidden = !c.text.includes(q); }); } });
+  return [el("p", { class: "note", text: plural(users.length, "account") + ". Check the email before switching a subject on, since anyone can choose any username." }),
+    find, msg, ...cards.map((c) => c.node)];
+}
+async function adminFeedback() {
+  const [items, users] = await wait(Promise.all([J.be.list("feedback"), J.be.list("users")]));
+  const who = new Map(users.map((u) => [u.id, (u.data.username || "") + " · " + (u.data.email || "")]));
+  items.sort((a, b) => (a.data.done === true) - (b.data.done === true) || (b.data.at || 0) - (a.data.at || 0));
+  if (!items.length) return [el("p", { class: "empty", text: "No messages yet." })];
+  const msg = msgLine();
+  return [msg, ...items.map((f) => {
+    let armed = false;
+    const del = el("button", { type: "button", class: "btn small ghost", text: "Delete", onclick: async () => {
+      if (!armed) { armed = true; del.textContent = "Tap again to delete"; return; }
+      try { await wait(J.be.del("feedback/" + f.id)); renderAdmin("feedback"); } catch (x) { say(msg, errText(x), true); }
+    } });
+    return el("div", { class: "person fbitem" },
+      el("span", { class: "fbtext", text: String(f.data.text || "") }),
+      el("span", { class: "muted small-text", text: (who.get(f.data.uid) || "unknown account") + " · " + fmtDate(f.data.at) + (f.data.done ? " · done" : "") }),
+      el("div", { class: "row" }, el("button", { type: "button", class: "btn small", text: f.data.done ? "Mark not done" : "Mark done", onclick: async () => {
+        try { await wait(J.be.update("feedback/" + f.id, { done: !f.data.done })); renderAdmin("feedback"); } catch (x) { say(msg, errText(x), true); }
+      } }), del));
+  })];
+}
+
+/* a content file holds whole topics; the database takes documents of up to 1 MiB, so big topics are stored in parts */
+function chunks(s, n) {
+  const out = [];
+  for (let i = 0; i < s.length;) {
+    let end = Math.min(i + n, s.length);
+    const c = s.charCodeAt(end - 1);
+    if (end < s.length && c >= 0xd800 && c <= 0xdbff) end--;
+    out.push(s.slice(i, end)); i = end;
+  }
+  return out;
+}
+function checkPack(p) {
+  const ok = p && p.format === "jcbt-content-1" && Array.isArray(p.subjects) && p.subjects.length && p.subjects.every((s) =>
+    s && /^[a-z0-9-]{1,40}$/.test(s.id) && typeof s.name === "string" && s.name && Array.isArray(s.topics) && s.topics.every((t) =>
+      t && /^[a-z0-9-]{1,80}$/.test(t.id) && typeof t.name === "string" && t.data && Array.isArray(t.data.questions) && t.data.questions.length));
+  if (!ok) throw { code: "bad-pack" };
+  return p;
+}
+async function importPack(pack, progress) {
+  checkPack(pack);
+  const total = pack.subjects.reduce((a, s) => a + s.topics.length, 0);
+  let done = 0;
+  for (const s of pack.subjects) {
+    const meta = [];
+    for (const t of s.topics) {
+      progress("Loading topic " + (done + 1) + " of " + total + ". Keep this page open.");
+      const parts = chunks(JSON.stringify(t.data), 300000);
+      for (let i = 0; i < parts.length; i++) await wait(J.be.set("content/" + s.id + "/parts/" + t.id + "-" + i, { json: parts[i] }), 120000);
+      const m = { id: t.id, name: t.name, count: t.data.questions.length, parts: parts.length };
+      if (t.group) m.group = String(t.group);
+      if (t.years) m.years = t.years;
+      meta.push(m);
+      done++;
+    }
+    await wait(J.be.set("catalog/" + s.id, { name: s.name, order: Number(s.order) || 0, topics: meta }), 60000);
+  }
+  return total;
+}
+async function adminSubjects(notice) {
+  await loadAccess();
+  const msg = msgLine();
+  if (notice) say(msg, notice);
+  const file = el("input", { type: "file", id: "pack-file", class: "field file", accept: ".json,application/json", "aria-label": "Content file" });
+  file.addEventListener("change", async () => {
+    const f = file.files && file.files[0];
+    if (!f) return;
+    file.disabled = true;
+    try {
+      let pack;
+      try { pack = JSON.parse(await f.text()); } catch (e) { throw { code: "bad-pack" }; }
+      const n = await importPack(pack, (t) => say(msg, t));
+      await loadAccess();
+      renderAdmin("subjects", "Loaded " + plural(n, "topic") + ".");
+    } catch (x) { say(msg, errText(x), true); file.disabled = false; file.value = ""; }
+  });
+  const rows = MANIFEST.subjects.map((s) => el("div", { class: "person" },
+    el("strong", { text: s.name }),
+    el("span", { class: "muted small-text", text: plural(s.topics.length, "topic") + " · " + plural(s.topics.reduce((a, t) => a + (t.count || 0), 0), "question") + (s.id === FREE ? " · free for every account" : " · switched on per person") })));
+  return [rows.length ? null : el("p", { class: "empty", text: "No subjects yet. Choose your content file below." }), ...rows,
+    el("div", { class: "block-head" }, el("h2", { text: "Load or replace questions" })),
+    el("p", { class: "note", text: "Choose jcbt-content.json from your phone. Loading it again replaces the subjects it contains." }),
+    file, msg];
+}
+
+/* ---------- start ---------- */
+async function jBoot() {
+  removeAi();
+  document.body.classList.add("locked");
+  renderLoading("Loading…");
+  try { J.be = await makeBackend(); }
+  catch (e) { renderSetupNeeded("The site could not start. Check your connection and reload the page."); return; }
+  if (!J.be) { renderSetupNeeded(); return; }
+  J.be.watch(onUser);
+}
+function removeAi() {
+  document.body.classList.add("no-ai");
+  fab.querySelector(".dock-label").textContent = "Notes";
+  dockPanel.setAttribute("aria-label", "Notes");
+  SEC_HELP.short = "Notes you collect while studying: saved text, explanations and notes you type.";
+  SEC_HELP.detailed = "Move a note here from Short to keep it as a detailed note.";
+  SEC_HELP.general = "Quick notes for your own insights.";
+}
+jBoot();
+</script>
+
+
+</body></html>
