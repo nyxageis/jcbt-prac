@@ -493,6 +493,28 @@ body.no-ai #dtab-ai, body.no-ai #sum-tools, body.no-ai #sum-box, body.no-ai .nse
 .pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .pill { display: inline-block; align-self: flex-start; padding: 2px 10px; border-radius: 99px; background: var(--accent-soft); border: 1px solid var(--accent); font-size: 13px; }
 .person label { font-weight: 600; font-size: 14px; }
+.btn.danger { border-color: var(--bad); color: var(--bad); background: transparent; }
+.btn.danger:hover:not(:disabled) { background: var(--bad-soft); border-color: var(--bad); }
+.dot { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 5px; border-radius: 99px; background: var(--bad); color: #fff; font-size: 12px; line-height: 18px; text-align: center; }
+.chat { display: flex; flex-direction: column; gap: 8px; }
+.bub { display: flex; flex-direction: column; gap: 2px; max-width: 88%; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow-wrap: anywhere; }
+.bub.me { align-self: flex-end; background: var(--accent-soft); border-color: var(--accent); }
+.bub.them { align-self: flex-start; }
+.bub .who { font-size: 12px; font-weight: 700; color: var(--ink-2); }
+.bub .txt { white-space: pre-wrap; }
+.threadrow { text-align: left; width: 100%; font: inherit; color: inherit; cursor: pointer; }
+.threadrow[data-unread="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tile { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.tile .bigfig { font-size: clamp(1.5rem, 7vw, 2.2rem); overflow-wrap: anywhere; }
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; align-items: end; height: 150px; }
+.wcol { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; }
+.wbar { display: flex; align-items: flex-end; width: 100%; flex: 1 1 auto; min-height: 0; background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.wbar i { display: block; width: 100%; background: var(--accent); }
+.wn { font-family: var(--font-mono); font-size: 12px; min-height: 16px; }
+.wl { font-size: 12px; color: var(--ink-2); }
+.trackrow { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.trackrow:last-of-type { border-bottom: 0; }
 </style>
 <div id="app"></div>
 <script src="config.js"></script>
@@ -606,6 +628,7 @@ function progAll() {
   return PROG;
 }
 function progSave() {
+  statsDirty();
   const out = {};
   Object.keys(PROG).forEach((k) => { if (PROG[k].size) out[k] = [...PROG[k]].sort((a, b) => a - b); });
   save(KEYS.prog, out);
@@ -617,7 +640,7 @@ function progMark(tid, num) {
   const s = all[tid] || (all[tid] = new Set());
   if (!s.has(num)) { s.add(num); progSave(); }
 }
-function progReset(tid) { delete progAll()[tid]; progSave(); }
+function progReset(tid) { delete progAll()[tid]; statsReset(tid); progSave(); }
 /* "1–50, 53, 60–75": the done numbers as runs. With the topic's real numbers a skipped number does not break a run. */
 function runsText(done, nums) {
   const list = nums && nums.length ? nums : [...done].sort((a, b) => a - b);
@@ -1226,6 +1249,7 @@ function finishRun() {
   run.elapsed = Math.round((Date.now() - run.started) / 1000);
   if (run.ctx.topicId && run.items.some(answered)) noteResult(run.ctx.topicId, Math.round(run.items.filter((x) => answered(x) && isRight(x)).length / run.items.length * 100));
   lbStart(run);
+  statsRecord(run);
   renderResults();
 }
 
@@ -2524,6 +2548,10 @@ async function makeBackend() {
     reset: (email) => U.sendPasswordResetEmail(auth, email),
     sendVerify: async () => { if (auth.currentUser) await U.sendEmailVerification(auth.currentUser); },
     reload: async () => { await U.reload(auth.currentUser); return shape(auth.currentUser, true); },
+    /* changing the password or deleting the account first asks for the current password again */
+    confirm: async (pw) => { const u = auth.currentUser; await U.reauthenticateWithCredential(u, U.EmailAuthProvider.credential(u.email, pw)); },
+    setPassword: (pw) => U.updatePassword(auth.currentUser, pw),
+    removeUser: () => U.deleteUser(auth.currentUser),
     get: async (path) => { const s = await F.getDoc(doc(path)); return s.exists() ? plain(s.data()) : null; },
     set: (path, data) => F.setDoc(doc(path), prep(data)),
     update: (path, data) => F.updateDoc(doc(path), prep(data)),
@@ -2554,9 +2582,10 @@ async function makeBackend() {
    each account may read or write; the screens here only reflect them. */
 const FREE = "sample";
 const CREDIT = "Chemistry topic questions and worked answers from JAMB REMIX, used with the compiler's permission. “Extra practice” questions are original.";
+KEYS.statsq = "jambcbt.statsq.v1";   // answers and progress not yet sent to the account
 const BASE_KEYS = Object.assign({}, KEYS);
 const J = { be: null, user: null, profile: null, admin: false, grants: new Set(), catalog: [], pendingName: "", epoch: 0, adminTab: "people",
-  until: 0, trial: 0, settings: null, staleLock: false, pendingPayments: 0 };
+  until: 0, trial: 0, settings: null, staleLock: false, pendingPayments: 0, unread: 0, openThread: null, progRev: 0, statsMerging: false, statsTimer: 0, deleting: false, oldOpen: false };
 const wait = (p, ms) => withTimeout(p, ms || 20000);
 
 function errText(e) {
@@ -2572,6 +2601,7 @@ function errText(e) {
     "auth/user-not-found": "The email or password is not correct.",
     "auth/user-disabled": "This account has been switched off.",
     "auth/too-many-requests": "Too many tries. Wait a few minutes, then try again.",
+    "auth/requires-recent-login": "For safety, sign out, sign in again, then try again.",
     "auth/network-request-failed": "No connection. Check your data or Wi-Fi and try again.",
     "auth/operation-not-allowed": "Email sign-in is not switched on yet. (Owner: enable Email/password in Firebase.)",
     "permission-denied": "The database refused that. (Owner: check that the rules are published.)",
@@ -2616,6 +2646,7 @@ function resetSession() {
   PROG = null; TOPIC_CACHE.clear(); MANIFEST = null;
   J.user = null; J.profile = null; J.admin = false; J.grants = new Set(); J.catalog = []; J.adminTab = "people";
   J.until = 0; J.trial = 0; J.settings = null; J.staleLock = false; J.pendingPayments = 0;
+  clearTimeout(J.statsTimer); J.unread = 0; J.openThread = null; J.progRev = 0; J.statsMerging = false;
   setup.years = new Set();
   watermark("");
   notesChanged();
@@ -2696,8 +2727,10 @@ async function onUser(u) {
     J.admin = await checkAdmin();
     await loadAccess();
     await ensureTrial();
+    await loadThreadMeta();
   } catch (e) { if (epoch === J.epoch) renderBroken(e); return; }
   if (epoch !== J.epoch) return;
+  statsFlush(true);   // sends anything waiting and joins this phone's progress with the account's
   J.pendingName = "";
   document.body.classList.remove("locked");
   notesLoadLocal(); notesChanged(); notesConnect();
@@ -2757,7 +2790,7 @@ function renderAuth(mode) {
     creating ? name.nodes : null, email.nodes, pw.nodes,
     el("label", { class: "check" }, el("input", { type: "checkbox", id: "a-show", onchange: (e) => { pw.input.type = e.target.checked ? "text" : "password"; } }), "Show password"),
     creating ? el("label", { class: "check" }, adult, "I am 18 or older") : null,
-    creating ? el("p", { class: "note", text: "We store your username, email, notes, the messages you send and your payment notes, so the app can work. Your username and best scores show on topic leaderboards (you can switch that off under Account). Ask the person who invited you if you want your data deleted." }) : null,
+    creating ? el("p", { class: "note", text: "We store your username, email, notes, the messages you send, your payment notes, and your saved scores and progress, so the app can work. Your username and best scores show on topic leaderboards (you can switch that off under Account). You can delete your account and its data under Account." }) : null,
     go, msg,
     creating ? null : el("button", { type: "button", class: "link", id: "a-forgot", text: "Forgot password?", onclick: async () => {
       const mail = email.input.value.trim();
@@ -2781,8 +2814,10 @@ function accountBar() {
   const bar = el("div", { class: "acct" },
     el("span", { class: "muted who", text: J.profile.username + (J.admin ? " (admin)" : "") }),
     J.admin ? el("button", { type: "button", class: "btn small primary", id: "go-admin", text: "Admin", onclick: () => renderAdmin() }) : null,
+    el("button", { type: "button", class: "btn small", id: "go-dash", text: "Dashboard", onclick: renderDashboard }),
     el("button", { type: "button", class: "btn small", id: "go-account", text: "Account", onclick: renderAccount }),
-    el("button", { type: "button", class: "btn small", id: "go-feedback", text: "Feedback", onclick: renderFeedback }),
+    el("button", { type: "button", class: "btn small", id: "go-feedback", onclick: () => { if (J.admin) { J.openThread = null; renderAdmin("feedback"); } else renderFeedback(); } },
+      "Feedback", J.unread ? el("span", { class: "dot", "aria-label": plural(J.unread, "new message"), text: String(J.unread) }) : null),
     el("button", { type: "button", class: "btn small ghost", id: "sign-out", text: "Sign out", onclick: signOutNow }));
   if (J.user.verified) { const st = statusBanner(); return st ? el("div", { class: "stack top" }, bar, st) : bar; }
   const msg = msgLine();
@@ -2837,31 +2872,7 @@ function lockedPanel(subj) {
     msg, lockMsg));
 }
 
-/* ---------- feedback, install help, privacy ---------- */
 const backHome = () => el("button", { type: "button", class: "link back", text: "← All topics", onclick: renderHome });
-function renderFeedback() {
-  stopTimer(); run = null;
-  const msg = msgLine();
-  const box = el("textarea", { id: "fb-text", class: "field area", rows: "5", maxlength: "2000", "aria-label": "Your message" });
-  const send = el("button", { type: "button", class: "btn primary", id: "fb-send", text: "Send", onclick: async () => {
-    const text = box.value.trim();
-    if (!text) return say(msg, "Write your message first.", true);
-    send.disabled = true;
-    try {
-      await wait(J.be.add("feedback", { uid: J.user.uid, text: text.slice(0, 2000), at: Date.now(), done: false }));
-      box.value = ""; say(msg, "Sent. Thank you.");
-    } catch (x) { say(msg, errText(x), true); }
-    send.disabled = false;
-  } });
-  mount(el("div", { class: "wrap" }, backHome(),
-    masthead("BETA TEST", "Feedback", "Report a wrong answer (give the topic and question number), a problem, or an idea.", true),
-    el("section", { class: "block" }, box, el("div", { class: "row" }, send), msg),
-    el("section", { class: "block" }, el("div", { class: "block-head" }, el("h2", { text: "Put it on your home screen" })),
-      el("p", { class: "note", text: "Android (Chrome): open the ⋮ menu and choose “Add to Home screen”." }),
-      el("p", { class: "note", text: "iPhone (Safari): tap Share, then “Add to Home Screen”." })),
-    el("section", { class: "block" }, el("div", { class: "block-head" }, el("h2", { text: "What is stored" })),
-      el("p", { class: "note", text: "Your username, email, notes, messages and payment notes are stored online. Your best scores on topic leaderboards are stored online too, with your username. Other scores and your progress stay on this phone. Ask the person who invited you if you want your account deleted." }))));
-}
 
 /* ---------- admin hub ---------- */
 async function renderAdmin(tab, notice) {
@@ -2870,8 +2881,8 @@ async function renderAdmin(tab, notice) {
   J.adminTab = tab || J.adminTab;
   const body = el("div", { class: "stack", id: "admin-body" }, el("p", { class: "note", role: "status", text: "Loading…" }));
   const seg = el("div", { class: "seg", role: "group", "aria-label": "Admin sections" },
-    [["people", "People"], ["payments", "Payments"], ["earnings", "Earnings"], ["feedback", "Feedback"], ["subjects", "Subjects"]].map(([k, label]) =>
-      el("button", { type: "button", id: "adm-" + k, "aria-pressed": String(J.adminTab === k), text: label, onclick: () => renderAdmin(k) })));
+    [["people", "People"], ["payments", "Payments"], ["earnings", "Earnings"], ["feedback", "Feedback" + (J.unread ? " (" + J.unread + ")" : "")], ["subjects", "Subjects"]].map(([k, label]) =>
+      el("button", { type: "button", id: "adm-" + k, "aria-pressed": String(J.adminTab === k), text: label, onclick: () => { if (k === "feedback") J.openThread = null; renderAdmin(k); } })));
   mount(el("div", { class: "wrap" }, backHome(), masthead("ADMIN", "Control hub", "Only your account can open this page.", true),
     el("section", { class: "block" }, seg, body)));
   const build = { people: adminPeople, payments: adminPayments, earnings: adminEarnings, feedback: adminFeedback, subjects: adminSubjects }[J.adminTab];
@@ -2879,27 +2890,6 @@ async function renderAdmin(tab, notice) {
   catch (e) { body.replaceChildren(el("div", { class: "errbox", role: "alert" }, el("p", { text: errText(e) }),
     el("button", { type: "button", class: "btn primary", text: "Try again", onclick: () => renderAdmin() }))); }
 }
-async function adminFeedback() {
-  const [items, users] = await wait(Promise.all([J.be.list("feedback"), J.be.list("users")]));
-  const who = new Map(users.map((u) => [u.id, (u.data.username || "") + " · " + (u.data.email || "")]));
-  items.sort((a, b) => (a.data.done === true) - (b.data.done === true) || (b.data.at || 0) - (a.data.at || 0));
-  if (!items.length) return [el("p", { class: "empty", text: "No messages yet." })];
-  const msg = msgLine();
-  return [msg, ...items.map((f) => {
-    let armed = false;
-    const del = el("button", { type: "button", class: "btn small ghost", text: "Delete", onclick: async () => {
-      if (!armed) { armed = true; del.textContent = "Tap again to delete"; return; }
-      try { await wait(J.be.del("feedback/" + f.id)); renderAdmin("feedback"); } catch (x) { say(msg, errText(x), true); }
-    } });
-    return el("div", { class: "person fbitem" },
-      el("span", { class: "fbtext", text: String(f.data.text || "") }),
-      el("span", { class: "muted small-text", text: (who.get(f.data.uid) || "unknown account") + " · " + fmtDate(f.data.at) + (f.data.done ? " · done" : "") }),
-      el("div", { class: "row" }, el("button", { type: "button", class: "btn small", text: f.data.done ? "Mark not done" : "Mark done", onclick: async () => {
-        try { await wait(J.be.update("feedback/" + f.id, { done: !f.data.done })); renderAdmin("feedback"); } catch (x) { say(msg, errText(x), true); }
-      } }), del));
-  })];
-}
-
 /* a content file holds whole topics; the database takes documents of up to 1 MiB, so big topics are stored in parts */
 function chunks(s, n) {
   const out = [];
@@ -3067,7 +3057,31 @@ async function renderAccount() {
   else if (a.kind === "expired") status = "Your subscription ended on " + whenText(J.until) + ".";
   else status = J.user.verified ? "You have the free sample." : "Verify your email to start your free trial.";
   const payBox = el("div", { class: "stack", id: "my-payments" }, el("p", { class: "note", text: "Loading…" }));
-  const lbMsg = msgLine(), pwMsg = msgLine();
+  const lbMsg = msgLine(), pwMsg = msgLine(), resetMsg = msgLine(), delMsg = msgLine();
+  const wrongPw = (x) => !!x && (x.code === "auth/invalid-credential" || x.code === "auth/wrong-password");
+  const curPw = el("input", { id: "pw-current", class: "field", type: "password", autocomplete: "current-password" });
+  const newPw = el("input", { id: "pw-new", class: "field", type: "password", autocomplete: "new-password" });
+  const changeBtn = el("button", { type: "button", class: "btn primary", id: "pw-change", text: "Change password", onclick: async () => {
+    if (!curPw.value) return say(pwMsg, "Type your current password.", true);
+    if (newPw.value.length < 6) return say(pwMsg, "Choose a new password of at least 6 characters.", true);
+    changeBtn.disabled = true; say(pwMsg, "Changing…");
+    try {
+      await wait(J.be.confirm(curPw.value));
+      await wait(J.be.setPassword(newPw.value));
+      curPw.value = ""; newPw.value = "";
+      say(pwMsg, "Password changed. Use the new one next time you sign in.");
+    } catch (x) { say(pwMsg, wrongPw(x) ? "Your current password is not right." : errText(x), true); }
+    changeBtn.disabled = false;
+  } });
+  const delPw = el("input", { id: "del-pw", class: "field", type: "password", autocomplete: "current-password" });
+  const delOk = el("input", { type: "checkbox", id: "del-ok" });
+  const delBtn = el("button", { type: "button", class: "btn danger", id: "del-go", text: "Delete my account", onclick: async () => {
+    if (!delOk.checked) return say(delMsg, "Tick the box to confirm.", true);
+    if (!delPw.value) return say(delMsg, "Type your password.", true);
+    delBtn.disabled = true;
+    try { await deleteMyAccount(delPw.value, (t) => say(delMsg, t)); }
+    catch (x) { J.deleting = false; say(delMsg, wrongPw(x) ? "Your password is not right." : errText(x), true); delBtn.disabled = false; }
+  } });
   const toggle = el("input", { type: "checkbox", id: "lb-toggle", checked: !(J.profile && J.profile.hideBoard), onchange: async (e) => {
     const show = e.target.checked;
     e.target.disabled = true;
@@ -3090,11 +3104,21 @@ async function renderAccount() {
     el("section", { class: "block" }, el("div", { class: "block-head" }, el("h2", { text: "Leaderboards" })),
       el("label", { class: "check", for: "lb-toggle" }, toggle, "Show my username and best scores on topic leaderboards"),
       lbMsg),
-    el("section", { class: "block" }, el("div", { class: "block-head" }, el("h2", { text: "Password" })),
-      el("p", { class: "note", text: "To change your password, we email a link to " + J.user.email + "." }),
+    el("section", { class: "block", id: "pw-block" }, el("div", { class: "block-head" }, el("h2", { text: "Password" })),
+      el("label", { for: "pw-current", text: "Current password" }), curPw,
+      el("label", { for: "pw-new", text: "New password (at least 6 characters)" }), newPw,
+      el("label", { class: "check", for: "pw-show" }, el("input", { type: "checkbox", id: "pw-show", onchange: (e) => { [curPw, newPw].forEach((f) => { f.type = e.target.checked ? "text" : "password"; }); } }), "Show passwords"),
+      el("div", { class: "row" }, changeBtn), pwMsg,
+      el("p", { class: "note", text: "Forgot your password? We can email a link to " + J.user.email + "." }),
       el("div", { class: "row" }, el("button", { type: "button", class: "btn", id: "acct-reset", text: "Email me a password link", onclick: async () => {
-        try { await J.be.reset(J.user.email); say(pwMsg, "Sent. Check your inbox and spam."); } catch (x) { say(pwMsg, errText(x), true); }
-      } })), pwMsg)));
+        try { await J.be.reset(J.user.email); say(resetMsg, "Sent. Check your inbox and spam."); } catch (x) { say(resetMsg, errText(x), true); }
+      } })), resetMsg),
+    J.admin ? null : el("section", { class: "block", id: "delete-block" }, el("div", { class: "block-head" }, el("h2", { text: "Delete my account" })),
+      el("p", { class: "note", text: "This removes your login, your notes, your messages, your saved scores and progress, and your leaderboard scores. It cannot be undone." + (a.kind === "premium" || a.kind === "grace" ? " You still have subscription time. It is lost with the account." : "") }),
+      el("p", { class: "note", text: "Your payment notes stay with the owner, as the record of money received." }),
+      el("label", { for: "del-pw", text: "Your password" }), delPw,
+      el("label", { class: "check", for: "del-ok" }, delOk, "I understand that this cannot be undone"),
+      el("div", { class: "row" }, delBtn), delMsg)));
   try {
     const mine = (await wait(J.be.listBy("payments", "uid", J.user.uid))).map((r) => Object.assign({ id: r.id }, r.data)).sort((x, y) => (y.at || 0) - (x.at || 0));
     J.pendingPayments = mine.filter((p) => p.status === "pending").length;
@@ -3104,6 +3128,27 @@ async function renderAccount() {
       el("span", { class: "muted small-text", text: whenText(p.at) + " · reference " + p.ref }),
       el("span", { class: "note", text: payStatusText(p) }))) : [el("p", { class: "empty", text: "No payments yet." })]));
   } catch (x) { if (payBox.isConnected) payBox.replaceChildren(el("p", { class: "msg err", text: errText(x) })); }
+}
+
+/* removes the account's own data, then the login itself. Payment notes stay: only the owner can change those. */
+async function deleteMyAccount(pw, progress) {
+  const uid = J.user.uid;
+  await wait(J.be.confirm(pw));   // the password must be right before anything is removed
+  J.deleting = true; clearTimeout(J.statsTimer);
+  NS.col = null; NS.mode = "device";   // stop notes from being sent while this runs
+  progress("Deleting your data…");
+  const [notes, msgs] = await Promise.all([wait(J.be.list("users/" + uid + "/notes"), 30000), wait(J.be.list("threads/" + uid + "/msgs"), 30000)]);
+  await wait(Promise.all([...notes.map((n) => J.be.del("users/" + uid + "/notes/" + n.id)), ...msgs.map((m) => J.be.del("threads/" + uid + "/msgs/" + m.id))]), 60000);
+  await wait(Promise.all([J.be.del("threads/" + uid), J.be.del("users/" + uid + "/stats/me"), removeMyEntries()]), 60000);
+  await wait(J.be.del("users/" + uid));
+  try {
+    const mine = [];
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith("jambcbt.") && k.endsWith(":" + uid)) mine.push(k); }
+    mine.forEach((k) => localStorage.removeItem(k));
+  } catch (e) { /* storage blocked: nothing to remove */ }
+  await wait(J.be.removeUser());
+  J.deleting = false;
+  setTimeout(() => toast("Your account was deleted."), 800);
 }
 
 /* ---------- Subscribe screen: how to pay, then tell the owner ---------- */
@@ -3294,7 +3339,7 @@ async function adminPeople() {
       mine ? el("span", { class: "note", text: "Your admin account opens every subject." }) : [
         stat,
         waiting.has(u.id) ? el("span", { class: "pill", text: plural(waiting.get(u.id), "payment") + " waiting. Open Payments." }) : null,
-        el("div", { class: "row" }, adds, endBtn),
+        el("div", { class: "row" }, adds, endBtn, el("button", { type: "button", class: "btn small", "data-act": "message", text: "Message", onclick: () => { J.openThread = { uid: u.id, name: u.data.username || "this student" }; renderAdmin("feedback"); } })),
         sellable.length ? el("div", { class: "row" }, el("span", { class: "muted small-text", text: "Open with no end date:" }), switches) : null]);
     if (!mine) paint();
     return { id: u.id, node: card, text: ((u.data.username || "") + " " + (u.data.email || "")).toLowerCase(), mine };
@@ -3430,6 +3475,366 @@ async function adminEarnings() {
       months.map((m) => el("div", { class: "person", "data-month": String(m) }, el("strong", { text: label(m) }), el("span", { text: naira(by.get(m).sum) + " · " + plural(by.get(m).n, "payment") })))) : null,
     el("p", { class: "note", text: "All confirmed payments so far: " + naira(all) + ". These figures count the payments you approved here, not your wallet balance." })
   ];
+}
+
+/* ======================= saved scores, progress on every device, and the dashboard =======================
+   Everything here lives in one private document, users/<uid>/stats/me. Only the account can read it.
+   A finished run is first put in a small queue on this phone, then sent; if there is no connection it waits and is sent later. */
+const STATS_DAYS = 120;
+const statsPath = () => "users/" + J.user.uid + "/stats/me";
+const dayKey = (ts) => { const d = new Date(ts); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const spentText = (s) => (s >= 3600 ? Math.floor(s / 3600) + " h " + Math.round((s % 3600) / 60) + " min" : Math.round(s / 60) + " min");
+
+/* done question numbers are kept as short text, "1-50,53,60-75", so a big subject stays small */
+function numsToText(list) {
+  const a = [...new Set(list)].sort((x, y) => x - y), out = [];
+  let s = null, p = null;
+  const flush = () => { if (s !== null) out.push(s === p ? String(s) : s + "-" + p); };
+  a.forEach((n) => { if (p !== null && n === p + 1) p = n; else { flush(); s = p = n; } });
+  flush();
+  return out.join(",");
+}
+function textToNums(t) {
+  const out = [];
+  String(t || "").split(",").forEach((part) => {
+    const m = /^(\d+)(?:-(\d+))?$/.exec(part.trim());
+    if (!m) return;
+    const a = Number(m[1]), b = m[2] ? Number(m[2]) : a;
+    if (b >= a && b - a < 100000) for (let i = a; i <= b; i++) out.push(i);
+  });
+  return out;
+}
+
+const statsBlank = () => ({ v: 1, updatedAt: 0, runs: 0, right: 0, total: 0, secs: 0, topics: {}, days: {}, recent: [], prog: {} });
+function statsClean(d) {
+  const b = statsBlank();
+  if (!d || typeof d !== "object") return b;
+  ["runs", "right", "total", "secs"].forEach((k) => { if (typeof d[k] === "number") b[k] = d[k]; });
+  if (d.topics && typeof d.topics === "object") b.topics = d.topics;
+  if (d.days && typeof d.days === "object") b.days = d.days;
+  if (Array.isArray(d.recent)) b.recent = d.recent;
+  if (d.prog && typeof d.prog === "object") b.prog = d.prog;
+  return b;
+}
+
+/* the queue of things not yet sent: finished runs, topics whose progress was reset, and a "progress changed" flag */
+function sqLoad() {
+  const q = load(KEYS.statsq, {});
+  return { runs: Array.isArray(q.runs) ? q.runs : [], resets: Array.isArray(q.resets) ? q.resets : [], dirty: !!q.dirty };
+}
+const sqSave = (q) => save(KEYS.statsq, q);
+
+/* adds one finished run to a stats document (a run already counted is skipped) */
+function statsApply(doc, r) {
+  if (doc.recent.some((x) => x.at === r.at)) return;
+  let n = 0, right = 0;
+  Object.keys(r.by).forEach((tid) => { n += r.by[tid].n; right += r.by[tid].r; });
+  if (!n) return;
+  doc.runs += 1; doc.right += right; doc.total += n; doc.secs += r.secs;
+  Object.keys(r.by).forEach((tid) => {
+    const b = r.by[tid];
+    const t = doc.topics[tid] || (doc.topics[tid] = { name: b.name, subj: r.subj, r: 0, n: 0, s: 0, k: 0, last: 0, best: 0, at: 0 });
+    t.name = b.name; t.subj = r.subj;
+    t.r += b.r; t.n += b.n; t.s += Math.round(r.secs * b.n / n); t.k += 1;
+    t.last = Math.round(b.r / b.n * 100);
+    if (b.n >= 5) t.best = Math.max(t.best, t.last);
+    t.at = r.at;
+  });
+  const dk = dayKey(r.at);
+  doc.days[dk] = (doc.days[dk] || 0) + n;
+  const keys = Object.keys(doc.days).sort();
+  while (keys.length > STATS_DAYS) delete doc.days[keys.shift()];
+  doc.recent.push({ at: r.at, subj: r.subj, tid: r.tid || "", name: r.name, mode: r.mode, r: right, n, s: r.secs });
+  doc.recent.sort((a, b) => b.at - a.at);
+  doc.recent.length = Math.min(doc.recent.length, 40);
+}
+
+/* called when a run is finished */
+function statsRecord(r) {
+  if (!J.user || J.deleting || r.statsDone) return;
+  r.statsDone = true;
+  const exam = r.mode === "exam", by = {};
+  r.items.forEach((x) => {
+    if (!exam && !answered(x)) return;   // a practice run counts only the questions that were answered
+    const k = x.q.tid, b = by[k] || (by[k] = { name: stripRich(x.q.t || ""), r: 0, n: 0 });
+    b.n++; if (answered(x) && isRight(x)) b.r++;
+  });
+  const count = Object.keys(by).reduce((a, k) => a + by[k].n, 0);
+  if (!count) return;
+  const c = r.ctx || {};
+  let secs = Math.max(0, Math.round(r.elapsed || 0));
+  if (!exam) secs = Math.min(secs, count * 300);   // a practice page left open does not count as study time
+  const q = sqLoad();
+  q.runs.push({ at: Date.now(), subj: c.subject || "", tid: c.topicId || "", name: stripRich(c.name || ""), mode: r.mode, secs, by });
+  sqSave(q);
+  statsFlush();
+}
+/* called whenever the app saves its list of answered questions, and when a topic's progress is reset */
+function statsDirty() {
+  if (!J.user || J.statsMerging || J.deleting) return;
+  J.progRev = (J.progRev || 0) + 1;
+  const q = sqLoad();
+  if (!q.dirty) { q.dirty = true; sqSave(q); }
+  clearTimeout(J.statsTimer);
+  J.statsTimer = setTimeout(() => statsFlush(), 10000);
+}
+function statsReset(tid) {
+  if (!J.user) return;
+  const q = sqLoad();
+  if (!q.resets.includes(tid)) q.resets.push(tid);
+  q.dirty = true; sqSave(q);
+  J.progRev = (J.progRev || 0) + 1;
+}
+
+/* sends what is waiting and merges the account's progress with this phone's. One at a time. */
+let statsChain = Promise.resolve();
+function statsFlush(pull) {
+  statsChain = statsChain.then(() => statsFlushNow(pull)).catch(() => { /* stays in the queue; tried again later */ });
+  return statsChain;
+}
+async function statsFlushNow(pull) {
+  const uid = J.user && J.user.uid;
+  if (!uid || J.deleting) return;
+  const q = sqLoad();
+  if (!pull && !q.runs.length && !q.resets.length && !q.dirty) return;
+  const doc = statsClean(await wait(J.be.get(statsPath())));
+  if (!J.user || J.user.uid !== uid) return;
+  const rev = J.progRev || 0, sentRuns = q.runs.map((r) => r.at), sentResets = q.resets.slice();
+  q.runs.forEach((r) => statsApply(doc, r));
+  const local = progAll(), resets = new Set(q.resets), merged = {};
+  new Set([...Object.keys(doc.prog), ...Object.keys(local)]).forEach((tid) => {
+    const set = new Set([...(resets.has(tid) ? [] : textToNums(doc.prog[tid])), ...(local[tid] ? [...local[tid]] : [])]);
+    if (set.size) merged[tid] = numsToText(set);
+  });
+  const changed = q.runs.length > 0 || q.resets.length > 0 || JSON.stringify(merged) !== JSON.stringify(doc.prog);
+  doc.prog = merged; doc.updatedAt = Date.now();
+  if (changed) await wait(J.be.set(statsPath(), doc));   // nothing new means nothing to write
+  if (!J.user || J.user.uid !== uid) return;
+  /* what the account knows about, this phone now knows too */
+  J.statsMerging = true;
+  try { Object.keys(merged).forEach((tid) => { const s = local[tid] || (local[tid] = new Set()); textToNums(merged[tid]).forEach((n) => s.add(n)); }); progSave(); }
+  finally { J.statsMerging = false; }
+  const now = sqLoad();
+  now.runs = now.runs.filter((r) => !sentRuns.includes(r.at));
+  now.resets = now.resets.filter((t) => !sentResets.includes(t));
+  if ((J.progRev || 0) === rev) now.dirty = false; else statsDirty();
+  sqSave(now);
+}
+
+/* ---------- the dashboard ---------- */
+function streakOf(days) {
+  const d = new Date(); d.setHours(12, 0, 0, 0);
+  if (!days[dayKey(d)]) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while (days[dayKey(d)]) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function practiseTopic(subj, tid) {
+  const s = MANIFEST.subjects.find((x) => x.id === subj), t = s && !s.locked && s.topics.find((x) => x.id === tid);
+  if (!t) { toast("That topic is not open for you right now."); return; }
+  setup.subject = subj;
+  renderStart({ name: t.name, topics: [t], topicId: t.id });
+}
+function dashTile(big, label, id) {
+  return el("div", { class: "tile", id }, el("span", { class: "bigfig", text: big }), el("span", { class: "muted small-text", text: label }));
+}
+function dashParts(d) {
+  if (!d.runs) return [el("p", { class: "empty", id: "dash-empty", text: "Nothing here yet. Finish a practice session or a mock exam and your scores, time and weak topics show up here." }),
+    el("div", { class: "row" }, el("button", { type: "button", class: "btn primary", text: "Start practising", onclick: renderHome }))];
+  const pct = (r, n) => (n ? Math.round(r / n * 100) : 0);
+  const out = [];
+  out.push(el("div", { class: "tiles" },
+    dashTile(String(d.total), "questions answered", "t-total"),
+    dashTile(pct(d.right, d.total) + "%", "answered correctly", "t-acc"),
+    dashTile(spentText(d.secs), "time spent", "t-time"),
+    dashTile(String(streakOf(d.days)), "day streak", "t-streak")));
+
+  /* the last seven days, as bars */
+  const names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], today = new Date(), cols = [];
+  today.setHours(12, 0, 0, 0);
+  for (let i = 6; i >= 0; i--) { const x = new Date(today); x.setDate(x.getDate() - i); cols.push({ n: d.days[dayKey(x)] || 0, label: names[x.getDay()] }); }
+  const top = Math.max(1, ...cols.map((c) => c.n));
+  out.push(el("section", { class: "block", id: "dash-week" }, el("div", { class: "block-head" }, el("h2", { text: "Last 7 days" })),
+    el("div", { class: "week", role: "img", "aria-label": "Questions answered each day this week: " + cols.map((c) => c.label + " " + c.n).join(", ") },
+      cols.map((c) => el("div", { class: "wcol" }, el("span", { class: "wn", text: c.n ? String(c.n) : "" }), el("span", { class: "wbar" }, el("i", { style: "height:" + Math.max(c.n ? 6 : 0, c.n / top * 100) + "%" })), el("span", { class: "wl", text: c.label.slice(0, 3) }))))));
+
+  /* topics: the weakest first */
+  const topics = Object.keys(d.topics).map((tid) => Object.assign({ tid }, d.topics[tid])).filter((t) => t.n > 0);
+  const judged = topics.filter((t) => t.n >= 10).sort((a, b) => a.r / a.n - b.r / b.n);
+  const focus = judged.filter((t) => t.r / t.n < 0.7).slice(0, 3);
+  const row = (t) => el("div", { class: "trackrow", "data-topic": t.tid },
+    el("div", { class: "brow" }, el("span", {}, chem(t.name || t.tid)),
+      el("span", { class: "bar", role: "img", "aria-label": pct(t.r, t.n) + " percent correct" }, el("i", { style: "width:" + pct(t.r, t.n) + "%" })),
+      el("span", { class: "val", text: pct(t.r, t.n) + "%" })),
+    el("div", { class: "row" }, el("span", { class: "muted small-text", text: t.r + " of " + t.n + " right · " + plural(t.k, "session") + " · " + spentText(t.s) }),
+      el("button", { type: "button", class: "link", text: "Practise", onclick: () => practiseTopic(t.subj, t.tid) })));
+  if (focus.length) out.push(el("section", { class: "block", id: "dash-focus" }, el("div", { class: "block-head" }, el("h2", { text: "Needs work" })),
+    el("p", { class: "note", text: "Your lowest topics, below 70%, with at least 10 questions answered." }), ...focus.map(row)));
+  out.push(el("section", { class: "block", id: "dash-topics" }, el("div", { class: "block-head" }, el("h2", { text: "By topic" })),
+    ...(topics.length ? topics.sort((a, b) => (a.n >= 10 ? 0 : 1) - (b.n >= 10 ? 0 : 1) || a.r / a.n - b.r / b.n).map(row) : [el("p", { class: "empty", text: "No topics yet." })]),
+    el("p", { class: "note", text: "Topics with fewer than 10 answers are listed last, because the percentage is not reliable yet." })));
+
+  out.push(el("section", { class: "block", id: "dash-recent" }, el("div", { class: "block-head" }, el("h2", { text: "Recent" })),
+    ...d.recent.slice(0, 10).map((x) => el("div", { class: "person recentrow" },
+      el("strong", {}, chem(x.name || "Mixed topics")),
+      el("span", { class: "muted small-text", text: whenText(x.at) + " · " + (x.mode === "exam" ? "Mock exam" : "Practice") }),
+      el("span", { class: "note", text: x.r + " of " + x.n + " right (" + pct(x.r, x.n) + "%) in " + spentText(x.s) })))));
+  out.push(el("p", { class: "note", text: "Only you can see this page. Practice and mock exams both count. A practice session counts only the questions you answered." }));
+  return out;
+}
+async function renderDashboard() {
+  stopTimer(); run = null;
+  const body = el("div", { class: "stack", id: "dash-body" }, el("p", { class: "note", role: "status", text: "Loading…" }));
+  mount(el("div", { class: "wrap" }, backHome(), masthead("DASHBOARD", J.profile.username, "Your scores and time, saved to your account.", true), body));
+  try {
+    await statsFlush();   // sends anything still waiting, so it shows here
+    const d = statsClean(await wait(J.be.get(statsPath())));
+    sqLoad().runs.forEach((r) => statsApply(d, r));   // runs that could not be sent yet still show
+    if (body.isConnected) body.replaceChildren(...dashParts(d));
+  } catch (x) {
+    if (body.isConnected) body.replaceChildren(el("div", { class: "errbox", role: "alert" }, el("p", { text: errText(x) }), el("button", { type: "button", class: "btn primary", text: "Try again", onclick: renderDashboard })));
+  }
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden && J.user) statsFlush(); });
+
+/* ======================= messages between a student and the owner (the Feedback screens) =======================
+   threads/<uid> holds who wrote last and when each side last looked; threads/<uid>/msgs/<id> holds the messages. */
+const threadPath = (uid) => "threads/" + uid;
+const newMsgId = () => "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const userUnread = (t) => !!t && t.lastFrom === "admin" && (t.lastAt || 0) > (t.userSeen || 0);
+const adminUnread = (t) => !!t && t.lastFrom === "user" && (t.lastAt || 0) > (t.adminSeen || 0);
+const previewOf = (text) => Array.from(String(text).replace(/\s+/g, " ").trim()).slice(0, 100).join("");
+
+/* how many conversations are waiting for the person who is signed in (shown on the Feedback button) */
+async function loadThreadMeta() {
+  J.unread = 0;
+  try {
+    if (J.admin) J.unread = (await wait(J.be.list("threads"))).filter((r) => adminUnread(r.data)).length;
+    else J.unread = userUnread(await wait(J.be.get(threadPath(J.user.uid)))) ? 1 : 0;
+  } catch (e) { /* the button simply shows no count */ }
+}
+const chatBubble = (m) => el("div", { class: "bub " + ((m.from === "admin") === !!J.admin ? "me" : "them"), "data-from": m.from },
+  el("span", { class: "who", text: m.from === "admin" ? (J.admin ? "You" : "Owner") : (m.name || "You") }),
+  el("span", { class: "txt", text: String(m.text || "") }),
+  el("span", { class: "muted small-text", text: whenText(m.at) }));
+async function loadMsgs(uid) {
+  return (await wait(J.be.top(threadPath(uid) + "/msgs", "at", 200))).map((r) => r.data).sort((a, b) => (a.at || 0) - (b.at || 0));
+}
+/* one message goes in, and the thread's "latest" fields move with it, all together */
+async function sendMsg(uid, from, name, text) {
+  const at = Date.now(), pre = previewOf(text), t = await wait(J.be.get(threadPath(uid)));
+  const move = from === "user"
+    ? (t ? { type: "update", path: threadPath(uid), data: { lastAt: at, lastFrom: "user", preview: pre, userSeen: at } }
+      : { type: "set", path: threadPath(uid), data: { username: name, lastAt: at, lastFrom: "user", preview: pre, userSeen: at, adminSeen: 0 } })
+    : (t ? { type: "update", path: threadPath(uid), data: { lastAt: at, lastFrom: "admin", preview: pre, adminSeen: at } }
+      : { type: "set", path: threadPath(uid), data: { username: name, lastAt: at, lastFrom: "admin", preview: pre, userSeen: 0, adminSeen: at } });
+  await wait(J.be.batch([{ type: "set", path: threadPath(uid) + "/msgs/" + newMsgId(), data: { from, text, at } }, move]));
+  return { from, text, at };
+}
+async function markSeen(uid, side) {
+  const t = await wait(J.be.get(threadPath(uid)));
+  if (!t) return;
+  if (side === "user" && userUnread(t)) { await wait(J.be.update(threadPath(uid), { userSeen: Math.max(Date.now(), t.lastAt || 0) })); J.unread = 0; }
+  if (side === "admin" && adminUnread(t)) { await wait(J.be.update(threadPath(uid), { adminSeen: Math.max(Date.now(), t.lastAt || 0) })); J.unread = Math.max(0, (J.unread || 0) - 1); }
+}
+/* the box and Send button used by both sides */
+function chatComposer(idBase, label, onSend) {
+  const box = el("textarea", { id: idBase + "-text", class: "field area", rows: "4", maxlength: "2000", "aria-label": label });
+  const msg = msgLine();
+  const send = el("button", { type: "button", class: "btn primary", id: idBase + "-send", text: "Send", onclick: async () => {
+    const text = box.value.trim();
+    if (!text) return say(msg, "Write your message first.", true);
+    send.disabled = true;
+    try { await onSend(text); box.value = ""; say(msg, "Sent."); }
+    catch (x) { say(msg, errText(x), true); }
+    send.disabled = false;
+  } });
+  return { box, send, msg, node: el("div", { class: "stack" }, box, el("div", { class: "row" }, send), msg) };
+}
+
+/* ---------- student ---------- */
+async function renderFeedback() {
+  stopTimer(); run = null;
+  const uid = J.user.uid, list = el("div", { class: "chat", id: "chat" }, el("p", { class: "note", role: "status", text: "Loading…" }));
+  const paint = (rows) => list.replaceChildren(...(rows.length ? rows.map(chatBubble) : [el("p", { class: "empty", id: "chat-empty", text: "No messages yet. Write to the owner below, for example about a wrong answer (give the topic and question number), a payment, or an idea." })]));
+  const sendBox = chatComposer("fb", "Your message", async (text) => {
+    await sendMsg(uid, "user", J.profile.username, text);
+    paint(await loadMsgs(uid));
+  });
+  const refresh = async () => {
+    try { paint(await loadMsgs(uid)); await markSeen(uid, "user"); }
+    catch (x) { if (list.isConnected) list.replaceChildren(el("p", { class: "msg err", text: errText(x) })); }
+  };
+  mount(el("div", { class: "wrap" }, backHome(),
+    masthead("MESSAGES", "Feedback", "Write to the owner and read the replies here.", true),
+    el("section", { class: "block" }, el("div", { class: "block-head" }, el("h2", { text: "Conversation" }),
+      el("button", { type: "button", class: "link", id: "fb-refresh", text: "Refresh", onclick: refresh })), list),
+    el("section", { class: "block" }, el("div", { class: "block-head" }, el("h2", { text: "New message" })), sendBox.node),
+    el("section", { class: "block" }, el("div", { class: "block-head" }, el("h2", { text: "Put it on your home screen" })),
+      el("p", { class: "note", text: "Android (Chrome): open the ⋮ menu and choose “Add to Home screen”." }),
+      el("p", { class: "note", text: "iPhone (Safari): tap Share, then “Add to Home Screen”." })),
+    el("section", { class: "block" }, el("div", { class: "block-head" }, el("h2", { text: "What is stored" })),
+      el("p", { class: "note", text: "Online, in your account: your username, email, notes, messages, payment notes, your saved scores and progress for the dashboard, and your best scores on topic leaderboards (with your username). Only you can read your notes and dashboard. The owner can read your messages and payment notes, and everyone signed in can see your username and best scores on the leaderboards, unless you turn that off in Account. You can delete your account and its data in Account." }))));
+  refresh();
+}
+
+/* ---------- admin ---------- */
+async function adminFeedback() {
+  if (J.openThread) return adminThread(J.openThread);
+  const [rows, old] = await wait(Promise.all([J.be.list("threads"), J.be.list("feedback")]));
+  rows.sort((a, b) => (adminUnread(b.data) - adminUnread(a.data)) || (b.data.lastAt || 0) - (a.data.lastAt || 0));
+  J.unread = rows.filter((r) => adminUnread(r.data)).length;
+  const nodes = [];
+  nodes.push(rows.length ? el("p", { class: "note", text: plural(rows.length, "conversation") + (J.unread ? ", " + J.unread + " waiting for your reply." : ".") + " To write to someone first, open People and tap Message." })
+    : el("p", { class: "empty", id: "inbox-empty", text: "No messages yet. To write to someone first, open People and tap Message." }));
+  rows.forEach((r) => nodes.push(el("button", { type: "button", class: "person threadrow", "data-uid": r.id, "data-unread": String(adminUnread(r.data)), onclick: () => { J.openThread = { uid: r.id, name: r.data.username || "this student" }; renderAdmin("feedback"); } },
+    el("strong", { text: (r.data.username || "Student") + (adminUnread(r.data) ? " · new" : "") }),
+    el("span", { class: "fbtext", text: (r.data.lastFrom === "admin" ? "You: " : "") + (r.data.preview || "") }),
+    el("span", { class: "muted small-text", text: fmtDate(r.data.lastAt) }))));
+  if (old.length) nodes.push(oldFeedback(old));
+  return nodes;
+}
+async function adminThread(t) {
+  const [rows, meta] = await wait(Promise.all([loadMsgs(t.uid), J.be.get(threadPath(t.uid))]));
+  const list = el("div", { class: "chat", id: "chat" }, rows.length ? rows.map((m) => chatBubble(Object.assign({ name: t.name }, m))) : [el("p", { class: "empty", text: "No messages yet." })]);
+  const sendBox = chatComposer("fb-reply", "Your reply to " + t.name, async (text) => {
+    await sendMsg(t.uid, "admin", t.name, text);
+    list.replaceChildren(...(await loadMsgs(t.uid)).map((m) => chatBubble(Object.assign({ name: t.name }, m))));
+  });
+  let armed = false;
+  const del = el("button", { type: "button", class: "btn small ghost", id: "fb-delete", text: "Delete this conversation", onclick: async () => {
+    if (!armed) { armed = true; del.textContent = "Tap again to delete it for both of you"; return; }
+    try {
+      const all = await wait(J.be.list(threadPath(t.uid) + "/msgs"));
+      await wait(Promise.all(all.map((m) => J.be.del(threadPath(t.uid) + "/msgs/" + m.id))), 60000);
+      await wait(J.be.del(threadPath(t.uid)));
+      J.openThread = null; renderAdmin("feedback");
+    } catch (x) { say(sendBox.msg, errText(x), true); }
+  } });
+  if (adminUnread(meta)) { try { await markSeen(t.uid, "admin"); } catch (e) { /* it stays marked as new */ } }
+  return [el("div", { class: "row" }, el("button", { type: "button", class: "btn small", id: "fb-back", text: "← All conversations", onclick: () => { J.openThread = null; renderAdmin("feedback"); } })),
+    el("h2", { text: t.name }), list, sendBox.node, el("div", { class: "row" }, del)];
+}
+/* the one-way notes sent before replies existed */
+function oldFeedback(items) {
+  items.sort((a, b) => (a.data.done === true) - (b.data.done === true) || (b.data.at || 0) - (a.data.at || 0));
+  const holder = el("div", { class: "stack", hidden: !J.oldOpen });   // stays open after Mark done or Delete
+  const msg = msgLine();
+  const toggle = el("button", { type: "button", class: "btn small ghost", id: "old-fb-toggle", text: "Earlier notes (" + items.length + ")", onclick: () => { holder.hidden = !holder.hidden; J.oldOpen = !holder.hidden; } });
+  holder.append(...items.map((f) => {
+    let armed = false;
+    const del = el("button", { type: "button", class: "btn small ghost", text: "Delete", onclick: async () => {
+      if (!armed) { armed = true; del.textContent = "Tap again to delete"; return; }
+      try { await wait(J.be.del("feedback/" + f.id)); renderAdmin("feedback"); } catch (x) { say(msg, errText(x), true); }
+    } });
+    return el("div", { class: "person fbitem" },
+      el("span", { class: "fbtext", text: String(f.data.text || "") }),
+      el("span", { class: "muted small-text", text: fmtDate(f.data.at) + (f.data.done ? " · done" : "") }),
+      el("div", { class: "row" }, el("button", { type: "button", class: "btn small", text: f.data.done ? "Mark not done" : "Mark done", onclick: async () => {
+        try { await wait(J.be.update("feedback/" + f.id, { done: !f.data.done })); renderAdmin("feedback"); } catch (x) { say(msg, errText(x), true); }
+      } }), del));
+  }), msg);
+  return el("section", { class: "block", id: "old-fb" }, el("p", { class: "note", text: "Notes sent before replies existed. You cannot reply to these." }), el("div", { class: "row" }, toggle), holder);
 }
 
 jBoot();
