@@ -480,6 +480,19 @@ body.no-ai #dtab-ai, body.no-ai #sum-tools, body.no-ai #sum-box, body.no-ai .nse
 .fbtext { white-space: pre-wrap; }
 .credit { font-size: 13px; color: var(--ink-2); margin-top: 18px; max-width: 68ch; position: relative; z-index: 1; }
 .watermark { position: fixed; inset: 0; z-index: 15; pointer-events: none; opacity: 0.16; }
+.status { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; padding: 10px 14px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--accent-soft); position: relative; z-index: 1; }
+.status .note { margin: 0; color: var(--ink); }
+.lb { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.lbrow { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto auto; gap: 4px 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 14px; }
+.lbrow.me { border-color: var(--accent); background: var(--accent-soft); }
+.lbrow .pos { font-family: var(--font-mono); font-weight: 600; }
+.lbrow .nm { overflow-wrap: anywhere; font-weight: 600; }
+.lbrow .sc, .lbrow .tm { font-family: var(--font-mono); white-space: nowrap; }
+.lbrow .rm { grid-column: 2 / -1; justify-self: start; min-height: 36px; font-size: 13px; }
+.bigfig { font-family: var(--font-display); font-weight: 800; font-size: clamp(2rem, 9vw, 3rem); line-height: 1.1; }
+.pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.pill { display: inline-block; align-self: flex-start; padding: 2px 10px; border-radius: 99px; background: var(--accent-soft); border: 1px solid var(--accent); font-size: 13px; }
+.person label { font-weight: 600; font-size: 14px; }
 </style>
 <div id="app"></div>
 <script src="config.js"></script>
@@ -985,7 +998,7 @@ function renderStart(target) {
       const pool = lists.flat().filter((q) => passQ(q));
       if (!pool.length) throw new Error("empty");
       const n = setup.len === 0 ? pool.length : Math.min(setup.len, pool.length);
-      beginRun(buildSession(pool, n, setup.shuffleQ || target.topics.length > 1), setup.mode, { subject: setup.subject, name: target.name, topicId: target.topicId });
+      beginRun(buildSession(pool, n, setup.shuffleQ || target.topics.length > 1), setup.mode, { subject: setup.subject, name: target.name, topicId: target.topicId, filtered: !!(rng.active || onlyNew || setup.years.size), size: single ? (single.count || 0) : 0 });
     } catch (e) {
       loading = false;
       summary.className = "summary err";
@@ -998,6 +1011,7 @@ function renderStart(target) {
     el("button", { type: "button", class: "link back", text: "← All topics", onclick: renderHome }),
     masthead(subjName.toUpperCase(), target.name, plural(total, "question") + " in this " + (target.topics.length > 1 ? "mix." : "topic."), true),
     progBlock,
+    single && single.count >= 5 ? lbBlock(single) : null,
     el("section", { class: "block" },
       el("div", { class: "block-head" }, el("h2", { text: "Mode" })),
       el("div", { class: "modes" },
@@ -1211,6 +1225,7 @@ function finishRun() {
   run.done = true;
   run.elapsed = Math.round((Date.now() - run.started) / 1000);
   if (run.ctx.topicId && run.items.some(answered)) noteResult(run.ctx.topicId, Math.round(run.items.filter((x) => answered(x) && isRight(x)).length / run.items.length * 100));
+  lbStart(run);
   renderResults();
 }
 
@@ -1261,7 +1276,7 @@ function renderResults() {
         el("span", {}, "Correct ", el("b", { text: String(right) })),
         el("span", {}, "Wrong ", el("b", { text: String(wrong) })),
         el("span", {}, "Skipped ", el("b", { text: String(skipped) })),
-        el("span", {}, "Time ", el("b", { text: clock(run.elapsed) })))),
+        el("span", {}, "Time ", el("b", { text: clock(run.elapsed) }))), el("p", { class: "note", id: "lb-line", role: "status", text: run.lbText || "" })),
     el("div", { class: "row" },
       el("button", { type: "button", class: "btn primary", text: "Back to topics", onclick: renderHome }),
       el("button", { type: "button", class: "btn", text: "Retake same set", onclick: () => beginRun(items.map((x) => sessionItem(x.q)), run.mode, run.ctx) }),
@@ -2489,7 +2504,13 @@ async function makeBackend() {
     return { uid: u.uid, email: t.claims.email || u.email, verified: t.claims.email_verified === true };
   };
   const doc = (p) => F.doc(db, p);
+  /* NOW stands for "the database's own clock"; times that come back are turned into plain milliseconds */
+  const NOW = Object.freeze({ now: true });
+  const prep = (d) => { const o = {}; Object.keys(d).forEach((k) => { o[k] = d[k] === NOW ? F.serverTimestamp() : d[k]; }); return o; };
+  const plain = (d) => { const o = {}; Object.keys(d).forEach((k) => { const v = d[k]; o[k] = v && typeof v.toMillis === "function" ? v.toMillis() : v; }); return o; };
+  const rows = (snap) => snap.docs.map((d) => ({ id: d.id, data: plain(d.data()) }));
   return {
+    NOW,
     watch(cb) {
       U.onAuthStateChanged(auth, async (u) => {
         if (!u) return cb(null);
@@ -2503,12 +2524,28 @@ async function makeBackend() {
     reset: (email) => U.sendPasswordResetEmail(auth, email),
     sendVerify: async () => { if (auth.currentUser) await U.sendEmailVerification(auth.currentUser); },
     reload: async () => { await U.reload(auth.currentUser); return shape(auth.currentUser, true); },
-    get: async (path) => { const s = await F.getDoc(doc(path)); return s.exists() ? s.data() : null; },
-    set: (path, data) => F.setDoc(doc(path), data),
-    update: (path, data) => F.updateDoc(doc(path), data),
+    get: async (path) => { const s = await F.getDoc(doc(path)); return s.exists() ? plain(s.data()) : null; },
+    set: (path, data) => F.setDoc(doc(path), prep(data)),
+    update: (path, data) => F.updateDoc(doc(path), prep(data)),
     del: (path) => F.deleteDoc(doc(path)),
-    list: async (path) => (await F.getDocs(F.collection(db, path))).docs.map((d) => ({ id: d.id, data: d.data() })),
-    add: async (path, data) => { await F.addDoc(F.collection(db, path), data); }
+    list: async (path) => rows(await F.getDocs(F.collection(db, path))),
+    /* only the documents whose field equals the value (the rules need this for a student's own payments) */
+    listBy: async (path, field, value) => rows(await F.getDocs(F.query(F.collection(db, path), F.where(field, "==", value)))),
+    /* the first n documents with the biggest value of a field */
+    top: async (path, field, n) => rows(await F.getDocs(F.query(F.collection(db, path), F.orderBy(field, "desc"), F.limit(n)))),
+    /* how many documents there are, or how many have a field bigger than a value */
+    count: async (path, field, above) => {
+      const c = F.collection(db, path);
+      const q = field ? F.query(c, F.where(field, ">", above)) : c;
+      return (await F.getCountFromServer(q)).data().count;
+    },
+    add: async (path, data) => { await F.addDoc(F.collection(db, path), prep(data)); },
+    /* several writes that all happen, or none do: [{ type: "set" | "update", path, data }] */
+    batch: async (ops) => {
+      const b = F.writeBatch(db);
+      ops.forEach((o) => { if (o.type === "update") b.update(doc(o.path), prep(o.data)); else b.set(doc(o.path), prep(o.data)); });
+      await b.commit();
+    }
   };
 }
 
@@ -2518,7 +2555,8 @@ async function makeBackend() {
 const FREE = "sample";
 const CREDIT = "Chemistry topic questions and worked answers from JAMB REMIX, used with the compiler's permission. “Extra practice” questions are original.";
 const BASE_KEYS = Object.assign({}, KEYS);
-const J = { be: null, user: null, profile: null, admin: false, grants: new Set(), catalog: [], pendingName: "", epoch: 0, adminTab: "people" };
+const J = { be: null, user: null, profile: null, admin: false, grants: new Set(), catalog: [], pendingName: "", epoch: 0, adminTab: "people",
+  until: 0, trial: 0, settings: null, staleLock: false, pendingPayments: 0 };
 const wait = (p, ms) => withTimeout(p, ms || 20000);
 
 function errText(e) {
@@ -2540,6 +2578,7 @@ function errText(e) {
     "unavailable": "No connection. Check your data or Wi-Fi and try again.",
     "timeout": "That took too long. Check your connection and try again.",
     "bad-pack": "That is not a J-CBT-Prac content file.",
+    "no-plan": "That plan no longer exists. Use the +days buttons under People instead.",
     "resource-exhausted": "The free daily limit has been reached. Try again tomorrow."
   };
   return map[c] || "Something went wrong" + (c ? " (" + c + ")" : "") + ". Try again.";
@@ -2576,6 +2615,7 @@ function resetSession() {
   if (toastEl) { toastEl.remove(); toastEl = null; }
   PROG = null; TOPIC_CACHE.clear(); MANIFEST = null;
   J.user = null; J.profile = null; J.admin = false; J.grants = new Set(); J.catalog = []; J.adminTab = "people";
+  J.until = 0; J.trial = 0; J.settings = null; J.staleLock = false; J.pendingPayments = 0;
   setup.years = new Set();
   watermark("");
   notesChanged();
@@ -2588,6 +2628,7 @@ async function saveProfile() {
     email: J.user.email, verified: J.user.verified,
     joinedAt: (old && old.joinedAt) || Date.now(), seenAt: Date.now()
   };
+  if (old && old.hideBoard === true) J.profile.hideBoard = true;
   await wait(J.be.set(path, J.profile));
 }
 async function checkAdmin() {
@@ -2601,15 +2642,18 @@ function cleanSubject(id, d) {
 function buildManifest() {
   const subjects = J.catalog.slice().sort((a, b) => a.order - b.order || a.id.localeCompare(b.id)).map((c) => ({
     id: c.id, name: c.name,
-    locked: !(J.admin || c.id === FREE || J.grants.has(c.id)),
+    locked: !(J.admin || c.id === FREE || J.grants.has(c.id) || accessOpen()),
     topics: c.topics.map((t) => Object.assign({}, t, { file: "content/" + c.id + "/" + t.id }))
   }));
   return { subjects };
 }
 async function loadAccess() {
-  const [cat, grant] = await wait(Promise.all([J.be.list("catalog"), J.be.get("grants/" + J.user.uid)]));
+  const [cat, grant, trial, cfg] = await wait(Promise.all([J.be.list("catalog"), J.be.get("grants/" + J.user.uid), J.be.get("trials/" + J.user.uid), J.be.get("settings/app")]));
   J.catalog = cat.map((r) => cleanSubject(r.id, r.data)).filter(Boolean);
   J.grants = new Set(grant && Array.isArray(grant.subjects) ? grant.subjects : []);
+  const until = grant && typeof grant.until === "number" ? grant.until : 0, start = trial && typeof trial.start === "number" ? trial.start : 0;
+  if (until !== J.until || start !== J.trial) J.staleLock = false;   // something changed, so look again
+  J.until = until; J.trial = start; J.settings = cfg || null;
   MANIFEST = buildManifest();
   TOPIC_CACHE.clear();
 }
@@ -2619,7 +2663,9 @@ async function jGetJSON(path) {
   const subj = m && J.catalog.find((c) => c.id === m[1]);
   const t = subj && subj.topics.find((x) => x.id === m[2]);
   if (!t) throw new Error("Unknown topic");
-  const docs = await wait(Promise.all(Array.from({ length: t.parts }, (_, i) => J.be.get("content/" + subj.id + "/parts/" + t.id + "-" + i))), 60000);
+  let docs;
+  try { docs = await wait(Promise.all(Array.from({ length: t.parts }, (_, i) => J.be.get("content/" + subj.id + "/parts/" + t.id + "-" + i))), 60000); }
+  catch (e) { if (e && e.code === "permission-denied" && !J.admin && subj.id !== FREE) accessEnded(); throw e; }
   if (docs.some((d) => !d || typeof d.json !== "string")) throw new Error("This topic is missing");
   return JSON.parse(docs.map((d) => d.json).join(""));
 }
@@ -2649,6 +2695,7 @@ async function onUser(u) {
     await saveProfile();
     J.admin = await checkAdmin();
     await loadAccess();
+    await ensureTrial();
   } catch (e) { if (epoch === J.epoch) renderBroken(e); return; }
   if (epoch !== J.epoch) return;
   J.pendingName = "";
@@ -2710,7 +2757,7 @@ function renderAuth(mode) {
     creating ? name.nodes : null, email.nodes, pw.nodes,
     el("label", { class: "check" }, el("input", { type: "checkbox", id: "a-show", onchange: (e) => { pw.input.type = e.target.checked ? "text" : "password"; } }), "Show password"),
     creating ? el("label", { class: "check" }, adult, "I am 18 or older") : null,
-    creating ? el("p", { class: "note", text: "We store your username, email, notes and the messages you send, so the app can work. Ask the person who invited you if you want them deleted." }) : null,
+    creating ? el("p", { class: "note", text: "We store your username, email, notes, the messages you send and your payment notes, so the app can work. Your username and best scores show on topic leaderboards (you can switch that off under Account). Ask the person who invited you if you want your data deleted." }) : null,
     go, msg,
     creating ? null : el("button", { type: "button", class: "link", id: "a-forgot", text: "Forgot password?", onclick: async () => {
       const mail = email.input.value.trim();
@@ -2734,12 +2781,13 @@ function accountBar() {
   const bar = el("div", { class: "acct" },
     el("span", { class: "muted who", text: J.profile.username + (J.admin ? " (admin)" : "") }),
     J.admin ? el("button", { type: "button", class: "btn small primary", id: "go-admin", text: "Admin", onclick: () => renderAdmin() }) : null,
+    el("button", { type: "button", class: "btn small", id: "go-account", text: "Account", onclick: renderAccount }),
     el("button", { type: "button", class: "btn small", id: "go-feedback", text: "Feedback", onclick: renderFeedback }),
     el("button", { type: "button", class: "btn small ghost", id: "sign-out", text: "Sign out", onclick: signOutNow }));
-  if (J.user.verified) return bar;
+  if (J.user.verified) { const st = statusBanner(); return st ? el("div", { class: "stack top" }, bar, st) : bar; }
   const msg = msgLine();
   return el("div", { class: "stack top" }, bar, el("div", { class: "verify" },
-    el("p", { class: "note", text: "Your email is not verified yet. Open the link we sent (check spam), then tap “I've verified”." }),
+    el("p", { class: "note", text: "Your email is not verified yet. Open the link we sent (check spam), then tap “I've verified”. Your free trial starts when you do." }),
     el("div", { class: "row" },
       el("button", { type: "button", class: "btn small", id: "verified-btn", text: "I've verified", onclick: async () => {
         try {
@@ -2770,8 +2818,8 @@ function lockedPanel(subj) {
   const msg = msgLine(), lockMsg = msgLine();
   return el("div", { class: "panel", role: "tabpanel" }, el("section", { class: "block", id: "locked-panel" },
     el("div", { class: "block-head" }, el("h2", { text: subj.name + " is locked" })),
-    el("p", { class: "note", text: "Ask the person who invited you to switch it on for your username, " + J.profile.username + ". Then tap “Check again”." }),
-    el("div", { class: "row" }, el("button", { type: "button", class: "btn primary", id: "check-again", text: "Check again", onclick: async () => {
+    el("p", { class: "note", id: "locked-why", text: (J.staleLock ? "Your access has ended, or the date and time on your phone are wrong. " : J.until ? "Your subscription has ended. " : J.trial ? "Your free trial has ended. " : !J.user.verified ? "Verify your email first to start your free trial. " : "") + "Subscribe to open it, or ask the person who invited you to switch it on for your username, " + J.profile.username + ". After a payment is confirmed, tap “Check again”." }),
+    el("div", { class: "row" }, el("button", { type: "button", class: "btn primary", id: "locked-subscribe", text: "Subscribe", onclick: renderSubscribe }), el("button", { type: "button", class: "btn", id: "check-again", text: "Check again", onclick: async () => {
       try {
         await loadAccess();
         const now = MANIFEST.subjects.find((s) => s.id === subj.id);
@@ -2812,7 +2860,7 @@ function renderFeedback() {
       el("p", { class: "note", text: "Android (Chrome): open the ⋮ menu and choose “Add to Home screen”." }),
       el("p", { class: "note", text: "iPhone (Safari): tap Share, then “Add to Home Screen”." })),
     el("section", { class: "block" }, el("div", { class: "block-head" }, el("h2", { text: "What is stored" })),
-      el("p", { class: "note", text: "Your username, email, notes and messages are stored online. Your scores and progress stay on this phone. Ask the person who invited you if you want your account deleted." }))));
+      el("p", { class: "note", text: "Your username, email, notes, messages and payment notes are stored online. Your best scores on topic leaderboards are stored online too, with your username. Other scores and your progress stay on this phone. Ask the person who invited you if you want your account deleted." }))));
 }
 
 /* ---------- admin hub ---------- */
@@ -2822,53 +2870,14 @@ async function renderAdmin(tab, notice) {
   J.adminTab = tab || J.adminTab;
   const body = el("div", { class: "stack", id: "admin-body" }, el("p", { class: "note", role: "status", text: "Loading…" }));
   const seg = el("div", { class: "seg", role: "group", "aria-label": "Admin sections" },
-    [["people", "People"], ["feedback", "Feedback"], ["subjects", "Subjects"]].map(([k, label]) =>
+    [["people", "People"], ["payments", "Payments"], ["earnings", "Earnings"], ["feedback", "Feedback"], ["subjects", "Subjects"]].map(([k, label]) =>
       el("button", { type: "button", id: "adm-" + k, "aria-pressed": String(J.adminTab === k), text: label, onclick: () => renderAdmin(k) })));
   mount(el("div", { class: "wrap" }, backHome(), masthead("ADMIN", "Control hub", "Only your account can open this page.", true),
     el("section", { class: "block" }, seg, body)));
-  const build = { people: adminPeople, feedback: adminFeedback, subjects: adminSubjects }[J.adminTab];
+  const build = { people: adminPeople, payments: adminPayments, earnings: adminEarnings, feedback: adminFeedback, subjects: adminSubjects }[J.adminTab];
   try { body.replaceChildren(...(await build(notice)).filter(Boolean)); }
   catch (e) { body.replaceChildren(el("div", { class: "errbox", role: "alert" }, el("p", { text: errText(e) }),
     el("button", { type: "button", class: "btn primary", text: "Try again", onclick: () => renderAdmin() }))); }
-}
-async function adminPeople() {
-  const [users, grants] = await wait(Promise.all([J.be.list("users"), J.be.list("grants")]));
-  const given = new Map(grants.map((r) => [r.id, new Set(Array.isArray(r.data.subjects) ? r.data.subjects : [])]));
-  const sellable = J.catalog.filter((c) => c.id !== FREE);
-  users.sort((a, b) => (b.data.joinedAt || 0) - (a.data.joinedAt || 0));
-  const msg = msgLine();
-  const card = (u) => {
-    const mine = u.id === J.user.uid;
-    const set = given.get(u.id) || new Set();
-    const switches = sellable.map((c) => {
-      const b = el("button", { type: "button", class: "btn small switch", "data-subject": c.id });
-      const paint = () => { const on = set.has(c.id); b.setAttribute("aria-pressed", String(on)); b.textContent = c.name + ": " + (on ? "On" : "Off"); };
-      b.addEventListener("click", async () => {
-        b.disabled = true;
-        const next = new Set(set);
-        if (next.has(c.id)) next.delete(c.id); else next.add(c.id);
-        try {
-          await wait(J.be.set("grants/" + u.id, { subjects: [...next] }));
-          set.clear(); next.forEach((x) => set.add(x)); given.set(u.id, set);
-          say(msg, c.name + (set.has(c.id) ? " switched on for " : " switched off for ") + (u.data.username || "this account") + ".");
-        } catch (x) { say(msg, errText(x), true); }
-        b.disabled = false; paint();
-      });
-      paint();
-      return b;
-    });
-    return el("div", { class: "person", "data-email": u.data.email || "" },
-      el("strong", { text: (u.data.username || "(no name)") + (mine ? " (you)" : "") }),
-      el("span", { class: "muted small-text", text: (u.data.email || "") + (u.data.verified ? " · verified" : " · not verified") }),
-      el("span", { class: "muted small-text", text: "Joined " + fmtDate(u.data.joinedAt) + " · last visit " + fmtDate(u.data.seenAt) }),
-      mine ? el("span", { class: "note", text: "Your admin account opens every subject." })
-        : sellable.length ? el("div", { class: "row" }, switches) : el("span", { class: "note", text: "Load a subject first (Subjects section)." }));
-  };
-  const cards = users.map((u) => ({ node: card(u), text: ((u.data.username || "") + " " + (u.data.email || "")).toLowerCase() }));
-  const find = el("input", { type: "text", id: "find-user", class: "field", placeholder: "Search name or email", "aria-label": "Search name or email",
-    oninput: () => { const q = find.value.trim().toLowerCase(); cards.forEach((c) => { c.node.hidden = !c.text.includes(q); }); } });
-  return [el("p", { class: "note", text: plural(users.length, "account") + ". Check the email before switching a subject on, since anyone can choose any username." }),
-    find, msg, ...cards.map((c) => c.node)];
 }
 async function adminFeedback() {
   const [items, users] = await wait(Promise.all([J.be.list("feedback"), J.be.list("users")]));
@@ -2973,6 +2982,456 @@ function removeAi() {
   SEC_HELP.detailed = "Move a note here from Short to keep it as a detailed note.";
   SEC_HELP.general = "Quick notes for your own insights.";
 }
+
+/* ======================= subscriptions, free trial, payments, Account screen, leaderboards =======================
+   The database rules are what actually decide who can open what. The numbers here only drive what the screens say,
+   so BUFFER_DAYS and TRIAL_DAYS must match bufferDays() and trialDays() in the rules. */
+const DAY = 86400000;
+const BUFFER_DAYS = 2;
+const TRIAL_DAYS = 2;
+const DEFAULT_PLANS = [{ id: "d14", name: "2 weeks", days: 14, price: 500 }, { id: "d30", name: "1 month", days: 30, price: 1000 }];
+const naira = (n) => "₦" + Number(n || 0).toLocaleString("en-NG");
+const planList = () => (J.settings && Array.isArray(J.settings.plans) && J.settings.plans.length ? J.settings.plans : DEFAULT_PLANS);
+const whenText = (ts) => { try { return new Date(ts).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }); } catch (e) { return ""; } };
+function leftText(ms) {
+  ms = Math.max(0, ms);
+  const d = Math.floor(ms / DAY), h = Math.floor((ms % DAY) / 3600000), m = Math.floor((ms % 3600000) / 60000);
+  if (d >= 3) return plural(d, "day");
+  if (d >= 1) return plural(d, "day") + (h ? " " + plural(h, "hour") : "");
+  if (h >= 1) return plural(h, "hour") + (m ? " " + plural(m, "minute") : "");
+  return plural(Math.max(1, m), "minute");
+}
+
+/* ---------- what an account can open right now ---------- */
+function accessFor(until, trial, now) {
+  if (until && now < until) return { kind: "premium", ends: until };
+  if (until && now < until + BUFFER_DAYS * DAY) return { kind: "grace", ends: until + BUFFER_DAYS * DAY };
+  if (trial && now < trial + TRIAL_DAYS * DAY) return { kind: "trial", ends: trial + TRIAL_DAYS * DAY };
+  return { kind: until ? "expired" : "free", ends: 0 };
+}
+function accessInfo() { return J.admin ? { kind: "admin", ends: 0 } : accessFor(J.until, J.trial, Date.now()); }
+function accessOpen() { const k = accessInfo().kind; return !J.staleLock && (k === "premium" || k === "grace" || k === "trial"); }
+/* the free trial starts by itself the first time a verified account signs in; the database sets its start time */
+async function ensureTrial() {
+  if (J.admin || !J.user.verified || J.trial) return;
+  try { await wait(J.be.set("trials/" + J.user.uid, { start: J.be.NOW })); } catch (e) { return; }   // refused: not eligible
+  const t = await wait(J.be.get("trials/" + J.user.uid));
+  J.trial = t && typeof t.start === "number" ? t.start : 0;
+  MANIFEST = buildManifest();
+}
+/* a read the rules refused although the screen thought the subject was open: access has ended (or the phone's clock is off) */
+async function accessEnded() {
+  J.staleLock = true;
+  try { await loadAccess(); } catch (e) { /* the lock stays on */ }
+  toast("That subject is locked for you now. Open Account to renew.");
+  renderHome();
+}
+
+/* ---------- banner under the account bar ---------- */
+function statusBanner() {
+  if (!J.user.verified) return null;
+  const a = accessInfo(), now = Date.now();
+  let text;
+  if (a.kind === "admin") return null;
+  if (a.kind === "trial") text = "Free trial: " + leftText(a.ends - now) + " left. Every subject is open.";
+  else if (a.kind === "premium") { if (a.ends - now > 3 * DAY) return null; text = "Your subscription ends in " + leftText(a.ends - now) + "."; }
+  else if (a.kind === "grace") text = "Your subscription has ended. Renew before " + whenText(a.ends) + " to keep your access.";
+  else if (a.kind === "expired") text = "Your subscription has ended.";
+  else if (J.catalog.some((c) => c.id !== FREE && !J.grants.has(c.id))) text = "You have the free sample. Subscribe to open every subject.";
+  else return null;
+  return el("div", { class: "status", id: "status-banner", role: "status" },
+    el("p", { class: "note", text }),
+    el("button", { type: "button", class: "btn small primary", id: "status-subscribe", text: a.kind === "premium" || a.kind === "grace" ? "Renew" : "Subscribe", onclick: renderSubscribe }));
+}
+
+/* ---------- Account screen (students) ---------- */
+function removeMyEntries() {
+  const ids = [];
+  J.catalog.forEach((c) => c.topics.forEach((t) => ids.push(boardId(c.id, t.id))));
+  return Promise.all(ids.map((id) => J.be.del("boards/" + id + "/entries/" + J.user.uid).catch(() => {})));
+}
+function payStatusText(p) {
+  if (p.status === "approved") return "Confirmed" + (p.until ? ". Access until " + whenText(p.until) : "");
+  if (p.status === "rejected") return "Not confirmed. If you did pay, send a message in Feedback with your receipt.";
+  return "Waiting for the owner to confirm";
+}
+async function renderAccount() {
+  stopTimer(); run = null;
+  const a = accessInfo(), now = Date.now();
+  const subName = (id) => ((J.catalog.find((c) => c.id === id) || {}).name || id);
+  let status;
+  if (a.kind === "admin") status = "Your admin account opens every subject.";
+  else if (a.kind === "premium") status = "Subscribed until " + whenText(a.ends) + " (" + leftText(a.ends - now) + " left).";
+  else if (a.kind === "grace") status = "Your subscription ended on " + whenText(J.until) + ". You can keep using it until " + whenText(a.ends) + ". Renew to carry on.";
+  else if (a.kind === "trial") status = "Free trial until " + whenText(a.ends) + ". Every subject is open until then.";
+  else if (a.kind === "expired") status = "Your subscription ended on " + whenText(J.until) + ".";
+  else status = J.user.verified ? "You have the free sample." : "Verify your email to start your free trial.";
+  const payBox = el("div", { class: "stack", id: "my-payments" }, el("p", { class: "note", text: "Loading…" }));
+  const lbMsg = msgLine(), pwMsg = msgLine();
+  const toggle = el("input", { type: "checkbox", id: "lb-toggle", checked: !(J.profile && J.profile.hideBoard), onchange: async (e) => {
+    const show = e.target.checked;
+    e.target.disabled = true;
+    try {
+      const next = Object.assign({}, J.profile);
+      if (show) delete next.hideBoard; else next.hideBoard = true;
+      await wait(J.be.set("users/" + J.user.uid, next));
+      J.profile = next;
+      if (!show) await wait(removeMyEntries(), 40000);
+      say(lbMsg, show ? "Your name and best scores will show on topic leaderboards." : "You are off the leaderboards, and your scores there were removed.");
+    } catch (x) { e.target.checked = !show; say(lbMsg, errText(x), true); }
+    e.target.disabled = false;
+  } });
+  mount(el("div", { class: "wrap" }, backHome(), masthead("ACCOUNT", J.profile.username, J.user.email, true),
+    el("section", { class: "block" }, el("div", { class: "block-head" }, el("h2", { text: "Subscription" })),
+      el("p", { class: "note", id: "acct-status", text: status }),
+      J.grants.size ? el("p", { class: "note", text: "Also open for you, with no end date: " + [...J.grants].map(subName).join(", ") + "." }) : null,
+      a.kind === "admin" ? null : el("div", { class: "row" }, el("button", { type: "button", class: "btn primary", id: "acct-subscribe", text: a.kind === "premium" || a.kind === "grace" ? "Renew" : "Subscribe", onclick: renderSubscribe }))),
+    el("section", { class: "block" }, el("div", { class: "block-head" }, el("h2", { text: "My payments" })), payBox),
+    el("section", { class: "block" }, el("div", { class: "block-head" }, el("h2", { text: "Leaderboards" })),
+      el("label", { class: "check", for: "lb-toggle" }, toggle, "Show my username and best scores on topic leaderboards"),
+      lbMsg),
+    el("section", { class: "block" }, el("div", { class: "block-head" }, el("h2", { text: "Password" })),
+      el("p", { class: "note", text: "To change your password, we email a link to " + J.user.email + "." }),
+      el("div", { class: "row" }, el("button", { type: "button", class: "btn", id: "acct-reset", text: "Email me a password link", onclick: async () => {
+        try { await J.be.reset(J.user.email); say(pwMsg, "Sent. Check your inbox and spam."); } catch (x) { say(pwMsg, errText(x), true); }
+      } })), pwMsg)));
+  try {
+    const mine = (await wait(J.be.listBy("payments", "uid", J.user.uid))).map((r) => Object.assign({ id: r.id }, r.data)).sort((x, y) => (y.at || 0) - (x.at || 0));
+    J.pendingPayments = mine.filter((p) => p.status === "pending").length;
+    if (!payBox.isConnected) return;
+    payBox.replaceChildren(...(mine.length ? mine.slice(0, 10).map((p) => el("div", { class: "person payrow", "data-status": p.status },
+      el("strong", { text: (p.planName || "Plan") + " · " + naira(p.amount) }),
+      el("span", { class: "muted small-text", text: whenText(p.at) + " · reference " + p.ref }),
+      el("span", { class: "note", text: payStatusText(p) }))) : [el("p", { class: "empty", text: "No payments yet." })]));
+  } catch (x) { if (payBox.isConnected) payBox.replaceChildren(el("p", { class: "msg err", text: errText(x) })); }
+}
+
+/* ---------- Subscribe screen: how to pay, then tell the owner ---------- */
+function renderSubscribe() {
+  stopTimer(); run = null;
+  const plans = planList(), cfg = J.settings || {};
+  let planId = plans[0].id;
+  const msg = msgLine();
+  const sender = el("input", { id: "pay-sender", class: "field", type: "text", maxlength: "80", autocomplete: "off" });
+  const ref = el("input", { id: "pay-ref", class: "field", type: "text", maxlength: "80", autocomplete: "off", autocapitalize: "none", spellcheck: "false" });
+  const seg = el("div", { class: "seg", role: "group", "aria-label": "Plan" });
+  const total = el("p", { class: "note", id: "pay-total" });
+  const paintPlans = () => {
+    seg.replaceChildren(...plans.map((p) => el("button", { type: "button", "data-plan": p.id, "aria-pressed": String(p.id === planId), text: p.name + " · " + naira(p.price), onclick: () => { planId = p.id; paintPlans(); } })));
+    const p = plans.find((x) => x.id === planId);
+    total.textContent = "Pay exactly " + naira(p.price) + " for " + plural(p.days, "day") + ". Your time starts when the owner confirms your payment.";
+  };
+  paintPlans();
+  const send = el("button", { type: "button", class: "btn primary", id: "pay-send", text: "I've paid", onclick: async () => {
+    const p = plans.find((x) => x.id === planId);
+    const who = sender.value.trim(), code = ref.value.trim();
+    if (Array.from(who).length < 2) return say(msg, "Type the name on the account you paid from.", true);
+    if (!code) return say(msg, "Type the reference or transaction ID from your receipt.", true);
+    if ((J.pendingPayments || 0) >= 3) return say(msg, "You already have 3 payments waiting. Wait for the owner to confirm them.", true);
+    send.disabled = true; say(msg, "Sending…");
+    try {
+      await wait(J.be.add("payments", { uid: J.user.uid, plan: p.id, planName: p.name, days: p.days, amount: p.price, sender: Array.from(who).slice(0, 80).join(""), ref: Array.from(code).slice(0, 80).join(""), at: Date.now(), status: "pending" }));
+      J.pendingPayments = (J.pendingPayments || 0) + 1;
+      sender.value = ""; ref.value = "";
+      say(msg, "Sent. You get access when the owner confirms your payment. You can follow it under Account.");
+    } catch (x) { say(msg, errText(x), true); }
+    send.disabled = false;
+  } });
+  mount(el("div", { class: "wrap" }, backHome(), masthead("SUBSCRIBE", "Open every subject", "Pay, then tell us what you paid. Access starts once your payment is confirmed.", true),
+    el("section", { class: "block" }, el("div", { class: "block-head" }, el("h2", { text: "1. Choose a plan" })), seg, total),
+    el("section", { class: "block" }, el("div", { class: "block-head" }, el("h2", { text: "2. Pay" })),
+      cfg.payTo ? el("p", { class: "pre", id: "pay-to", text: cfg.payTo }) : el("p", { class: "empty", text: "The owner has not added payment details yet. Please check back soon." })),
+    el("section", { class: "block" }, el("div", { class: "block-head" }, el("h2", { text: "3. Tell us you paid" })),
+      el("label", { for: "pay-sender", text: "Name on the account you paid from" }), sender,
+      el("label", { for: "pay-ref", text: "Reference or transaction ID from your receipt" }), ref,
+      el("div", { class: "row" }, send), msg,
+      el("p", { class: "note", text: "The owner checks the payment before switching you on, so a wrong reference means a delay. If it takes long, send a message in Feedback." }))));
+}
+
+/* ======================= leaderboards =======================
+   One board for each topic. A mock exam counts when it covers the topic with no range, year or “not done yet” filter
+   and has 20 or more questions (or the whole topic, if that is smaller). Higher score first; the same score is ranked by faster time. */
+const boardId = (subject, topic) => subject + "_" + topic;
+const lbKey = (right, total, secs) => Math.round(right / total * 10000) * 1000000 + (999999 - Math.min(999999, Math.round(secs / total * 100)));
+const lbOn = () => !!J.user && !J.admin && !(J.profile && J.profile.hideBoard);
+function lbRow(pos, d, mine, bid, id, again) {
+  const pct = d.total ? Math.round(d.right / d.total * 100) : 0;
+  const row = el("li", { class: "lbrow" + (mine ? " me" : ""), "data-uid": id },
+    el("span", { class: "pos", text: "#" + pos }),
+    el("span", { class: "nm", text: (d.username || "Student") + (mine ? " (you)" : "") }),
+    el("span", { class: "sc", text: d.right + "/" + d.total + " · " + pct + "%" }),
+    el("span", { class: "tm", text: clock(d.secs) }));
+  if (mine || J.admin) {
+    let armed = false;
+    const rm = el("button", { type: "button", class: "link rm", text: mine ? "Remove my score" : "Remove this score", onclick: async () => {
+      if (!armed) { armed = true; rm.textContent = "Tap again to remove"; return; }
+      try { await wait(J.be.del("boards/" + bid + "/entries/" + id)); again(); } catch (x) { rm.textContent = errText(x); }
+    } });
+    row.append(rm);
+  }
+  return row;
+}
+async function lbLoad(bid, body) {
+  const base = "boards/" + bid + "/entries";
+  try {
+    const [rows, mine, all] = await wait(Promise.all([J.be.top(base, "key", 10), J.be.get(base + "/" + J.user.uid), J.be.count(base)]));
+    if (!body.isConnected) return;
+    const again = () => { body.replaceChildren(el("p", { class: "note", text: "Loading…" })); lbLoad(bid, body); };
+    if (!rows.length) { body.replaceChildren(el("p", { class: "empty", id: "lb-empty", text: "No scores yet. Take a mock exam on this topic to be the first." })); return; }
+    const list = el("ol", { class: "lb", id: "lb-list" }, rows.map((r, i) => lbRow(i + 1, r.data, r.id === J.user.uid, bid, r.id, again)));
+    const nodes = [el("p", { class: "note", text: plural(all, "student") + " on this board." }), list];
+    if (mine && !rows.some((r) => r.id === J.user.uid)) {
+      const above = await wait(J.be.count(base, "key", mine.key));
+      nodes.push(el("p", { class: "note", text: "Your best:" }), el("ol", { class: "lb" }, lbRow(above + 1, mine, true, bid, J.user.uid, again)));
+    }
+    if (!body.isConnected) return;
+    body.replaceChildren(...nodes);
+  } catch (x) { if (body.isConnected) body.replaceChildren(el("p", { class: "msg err", text: errText(x) })); }
+}
+function lbBlock(topic) {
+  const body = el("div", { class: "stack" }, el("p", { class: "note", text: "Loading…" }));
+  const sec = el("section", { class: "block", id: "lb-block" },
+    el("div", { class: "block-head" }, el("h2", { text: "Leaderboard" })),
+    el("p", { class: "note", text: "Mock exams count here: no range, year or “not done yet” filter, and at least 20 questions (or the whole topic if it is smaller). Highest score first. If two scores are the same, the faster time ranks higher." }),
+    body);
+  lbLoad(boardId(setup.subject, topic.id), body);
+  return sec;
+}
+/* after a mock exam on one topic: post the result if it counts and beats the account's best */
+async function lbSubmit(r) {
+  const c = r.ctx, bid = boardId(c.subject, c.topicId), base = "boards/" + bid + "/entries", me = J.user.uid;
+  const total = r.items.length, right = r.items.filter((x) => answered(x) && isRight(x)).length, secs = r.elapsed;
+  const key = lbKey(right, total, secs);
+  const mine = await wait(J.be.get(base + "/" + me));
+  let best = key, text;
+  if (!mine || key > mine.key) {
+    await wait(J.be.set(base + "/" + me, { username: J.profile.username, right, total, secs, key, at: Date.now() }));
+    text = mine ? "New personal best on the leaderboard." : "You are on the leaderboard.";
+  } else { best = mine.key; text = "Your best stays at " + mine.right + "/" + mine.total + " in " + clock(mine.secs) + "."; }
+  const [above, all] = await wait(Promise.all([J.be.count(base, "key", best), J.be.count(base)]));
+  return text + " Rank #" + (above + 1) + " of " + all + " on this topic.";
+}
+function lbStart(r) {
+  r.lbText = "";
+  const c = r.ctx || {};
+  if (!lbOn() || r.mode !== "exam" || !c.topicId || !c.size || c.size < 5) return;
+  const n = r.items.length;
+  if (c.filtered) { r.lbText = "This one does not count for the leaderboard, because a range, year or “not done yet” filter was used."; return; }
+  if (n < Math.min(20, c.size)) { r.lbText = "This one does not count for the leaderboard. It needs at least " + Math.min(20, c.size) + " questions."; return; }
+  if (r.elapsed < n * 3) { r.lbText = "Too quick to count on the leaderboard."; return; }
+  lbSubmit(r).then((t) => { r.lbText = t; }, () => { r.lbText = ""; }).then(() => { const node = document.getElementById("lb-line"); if (node && run === r) node.textContent = r.lbText; });
+}
+
+/* ======================= admin: People, Payments, Earnings ======================= */
+const statusLine = (i, until) => {
+  if (i.kind === "premium") return "Subscribed until " + whenText(i.ends) + " (" + leftText(i.ends - Date.now()) + " left)";
+  if (i.kind === "grace") return "Subscription ended " + whenText(until) + ". Renewal days run to " + whenText(i.ends);
+  if (i.kind === "expired") return "Subscription ended " + whenText(until);
+  if (i.kind === "trial") return "Free trial until " + whenText(i.ends);
+  return "Free sample only";
+};
+async function adminPeople() {
+  const [users, grants, trials, pays] = await wait(Promise.all([J.be.list("users"), J.be.list("grants"), J.be.list("trials"), J.be.list("payments")]));
+  const given = new Map(grants.map((r) => [r.id, { subjects: Array.isArray(r.data.subjects) ? r.data.subjects.slice() : [], until: typeof r.data.until === "number" ? r.data.until : 0 }]));
+  const trialOf = new Map(trials.map((r) => [r.id, typeof r.data.start === "number" ? r.data.start : 0]));
+  const waiting = new Map();
+  pays.forEach((p) => { if (p.data.status === "pending") waiting.set(p.data.uid, (waiting.get(p.data.uid) || 0) + 1); });
+  const sellable = J.catalog.filter((c) => c.id !== FREE);
+  const plans = planList();
+  users.sort((a, b) => (b.data.joinedAt || 0) - (a.data.joinedAt || 0));
+  const msg = msgLine();
+  const grantOf = (id) => { let g = given.get(id); if (!g) given.set(id, g = { subjects: [], until: 0 }); return g; };
+  const infoOf = (id) => accessFor(grantOf(id).until, trialOf.get(id) || 0, Date.now());
+  const write = (id, subjects, until) => wait(J.be.set("grants/" + id, { subjects, until }));
+  const filters = {
+    all: () => true,
+    waiting: (id) => waiting.has(id),
+    soon: (id) => { const i = infoOf(id); return i.kind === "grace" || (i.kind === "premium" && i.ends - Date.now() <= 3 * DAY); },
+    ended: (id) => infoOf(id).kind === "expired"
+  };
+  const names = { all: "All", waiting: "Payment waiting", soon: "Ending soon", ended: "Ended" };
+  let mode = "all", q = "";
+  const cards = users.map((u) => {
+    const mine = u.id === J.user.uid, g = grantOf(u.id);
+    const stat = el("span", { class: "note", "data-role": "status" });
+    const endBtn = el("button", { type: "button", class: "btn small ghost", "data-act": "end", text: "End access" });
+    const paint = () => {
+      const i = infoOf(u.id);
+      stat.textContent = statusLine(i, g.until);
+      endBtn.hidden = !g.until;
+      card.setAttribute("data-state", i.kind);
+    };
+    const act = async (b, next, done) => {
+      b.disabled = true;
+      try { await write(u.id, next.subjects, next.until); g.subjects = next.subjects; g.until = next.until; paint(); say(msg, done); applyFilter(); }
+      catch (x) { say(msg, errText(x), true); }
+      b.disabled = false;
+    };
+    const adds = plans.map((p) => {
+      const b = el("button", { type: "button", class: "btn small", "data-act": "add", "data-days": String(p.days), text: "+" + p.days + " days" });
+      b.addEventListener("click", () => act(b, { subjects: g.subjects, until: Math.max(Date.now(), g.until) + p.days * DAY }, p.days + " days added for " + (u.data.username || "this account") + "."));
+      return b;
+    });
+    endBtn.addEventListener("click", () => act(endBtn, { subjects: g.subjects, until: 0 }, "Access ended for " + (u.data.username || "this account") + "."));
+    const switches = sellable.map((c) => {
+      const b = el("button", { type: "button", class: "btn small switch", "data-subject": c.id });
+      const on = () => g.subjects.includes(c.id);
+      const label = () => { b.setAttribute("aria-pressed", String(on())); b.textContent = c.name + ": " + (on() ? "On" : "Off"); };
+      b.addEventListener("click", async () => {
+        const next = on() ? g.subjects.filter((x) => x !== c.id) : [...g.subjects, c.id];
+        b.disabled = true;
+        try { await write(u.id, next, g.until); g.subjects = next; say(msg, c.name + (on() ? " switched on for " : " switched off for ") + (u.data.username || "this account") + "."); }
+        catch (x) { say(msg, errText(x), true); }
+        b.disabled = false; label();
+      });
+      label();
+      return b;
+    });
+    const card = el("div", { class: "person", "data-email": u.data.email || "", "data-uid": u.id },
+      el("strong", { text: (u.data.username || "(no name)") + (mine ? " (you)" : "") }),
+      el("span", { class: "muted small-text", text: (u.data.email || "") + (u.data.verified ? " · verified" : " · not verified") }),
+      el("span", { class: "muted small-text", text: "Joined " + fmtDate(u.data.joinedAt) + " · last visit " + fmtDate(u.data.seenAt) }),
+      mine ? el("span", { class: "note", text: "Your admin account opens every subject." }) : [
+        stat,
+        waiting.has(u.id) ? el("span", { class: "pill", text: plural(waiting.get(u.id), "payment") + " waiting. Open Payments." }) : null,
+        el("div", { class: "row" }, adds, endBtn),
+        sellable.length ? el("div", { class: "row" }, el("span", { class: "muted small-text", text: "Open with no end date:" }), switches) : null]);
+    if (!mine) paint();
+    return { id: u.id, node: card, text: ((u.data.username || "") + " " + (u.data.email || "")).toLowerCase(), mine };
+  });
+  const chips = el("div", { class: "seg", role: "group", "aria-label": "Show" });
+  function applyFilter() {
+    cards.forEach((c) => { c.node.hidden = !(c.mine ? mode === "all" : filters[mode](c.id)) || !c.text.includes(q); });
+    chips.replaceChildren(...Object.keys(names).map((k) => el("button", { type: "button", "data-filter": k, "aria-pressed": String(mode === k),
+      text: names[k] + (k === "all" ? "" : " (" + cards.filter((c) => !c.mine && filters[k](c.id)).length + ")"), onclick: () => { mode = k; applyFilter(); } })));
+  }
+  const find = el("input", { type: "text", id: "find-user", class: "field", placeholder: "Search name or email", "aria-label": "Search name or email",
+    oninput: () => { q = find.value.trim().toLowerCase(); applyFilter(); } });
+  applyFilter();
+  return [el("p", { class: "note", text: plural(users.length, "account") + ". Check the email before switching anything on, since anyone can choose any username." }),
+    chips, find, msg, ...cards.map((c) => c.node)];
+}
+
+/* approving a payment: the access and the record change together, or not at all */
+async function approvePayment(p, received) {
+  const plan = planList().find((x) => x.id === p.data.plan);
+  if (!plan) throw { code: "no-plan" };
+  const g = await wait(J.be.get("grants/" + p.data.uid));
+  const now = Date.now();
+  const until = Math.max(now, g && typeof g.until === "number" ? g.until : 0) + plan.days * DAY;
+  const subjects = g && Array.isArray(g.subjects) ? g.subjects : [];
+  await wait(J.be.batch([
+    { type: "set", path: "grants/" + p.data.uid, data: { subjects, until } },
+    { type: "update", path: "payments/" + p.id, data: { status: "approved", decidedAt: now, until, credited: received, grantedDays: plan.days } }
+  ]));
+  return until;
+}
+async function adminPayments(notice) {
+  const [pays, users] = await wait(Promise.all([J.be.list("payments"), J.be.list("users")]));
+  const who = new Map(users.map((u) => [u.id, u.data]));
+  const nameOf = (id) => { const u = who.get(id) || {}; return (u.username || "unknown") + " · " + (u.email || ""); };
+  const msg = msgLine();
+  if (notice) say(msg, notice);
+  const pending = pays.filter((p) => p.data.status === "pending").sort((a, b) => (a.data.at || 0) - (b.data.at || 0));
+  const done = pays.filter((p) => p.data.status !== "pending").sort((a, b) => (b.data.decidedAt || 0) - (a.data.decidedAt || 0)).slice(0, 15);
+  const plans = planList();
+  const pendCard = (p) => {
+    const plan = plans.find((x) => x.id === p.data.plan);
+    const amt = el("input", { type: "text", class: "field", inputmode: "numeric", "aria-label": "Amount you received in naira", id: "amt-" + p.id, value: String(plan ? plan.price : p.data.amount) });
+    let armed = false;
+    const ok = el("button", { type: "button", class: "btn small primary", "data-act": "approve", text: "Approve", onclick: async () => {
+      const v = amt.value.trim();
+      if (!/^\d{1,8}$/.test(v)) return say(msg, "Type the amount you received as a whole number.", true);
+      ok.disabled = no.disabled = true;
+      try {
+        const until = await approvePayment(p, Number(v));
+        renderAdmin("payments", "Approved. " + (who.get(p.data.uid) || {}).username + " has access until " + whenText(until) + ".");
+      } catch (x) { say(msg, errText(x), true); ok.disabled = no.disabled = false; }
+    } });
+    const no = el("button", { type: "button", class: "btn small ghost", "data-act": "reject", text: "Not confirmed", onclick: async () => {
+      if (!armed) { armed = true; no.textContent = "Tap again to confirm"; return; }
+      ok.disabled = no.disabled = true;
+      try { await wait(J.be.update("payments/" + p.id, { status: "rejected", decidedAt: Date.now() })); renderAdmin("payments", "Marked as not confirmed."); }
+      catch (x) { say(msg, errText(x), true); ok.disabled = no.disabled = false; }
+    } });
+    return el("div", { class: "person payrow", "data-pay": p.id },
+      el("strong", { text: nameOf(p.data.uid) }),
+      el("span", { text: (p.data.planName || p.data.plan) + " · they typed " + naira(p.data.amount) }),
+      !plan ? el("span", { class: "msg err", text: "This plan no longer exists. Use the +days buttons under People instead." }) : (plan.price !== p.data.amount ? el("span", { class: "msg err", text: "The plan costs " + naira(plan.price) + ", but they typed " + naira(p.data.amount) + "." }) : null),
+      el("span", { class: "muted small-text", text: "Paid from: " + p.data.sender + " · reference: " + p.data.ref }),
+      el("span", { class: "muted small-text", text: "Sent " + whenText(p.data.at) }),
+      el("label", { for: "amt-" + p.id, class: "small-text", text: "Amount you received (₦)" }), amt,
+      el("div", { class: "row" }, ok, no));
+  };
+  const settings = adminPlanForm();
+  return [msg,
+    el("div", { class: "block-head" }, el("h2", { text: "Waiting for you (" + pending.length + ")" })),
+    el("p", { class: "note", text: "Check each one in your own wallet or bank app before you approve. Their time starts when you tap Approve." }),
+    pending.length ? el("div", { class: "stack" }, pending.map(pendCard)) : el("p", { class: "empty", text: "Nothing waiting." }),
+    el("div", { class: "block-head" }, el("h2", { text: "Recent decisions" })),
+    done.length ? el("div", { class: "stack" }, done.map((p) => el("div", { class: "person payrow", "data-status": p.data.status },
+      el("strong", { text: nameOf(p.data.uid) }),
+      el("span", { class: "muted small-text", text: (p.data.planName || p.data.plan) + " · " + (p.data.status === "approved" ? "approved, " + naira(p.data.credited) : "not confirmed") + " · " + whenText(p.data.decidedAt) })))) : el("p", { class: "empty", text: "No decisions yet." }),
+    settings];
+}
+/* how to pay and the plans: students see these on the Subscribe screen */
+function adminPlanForm() {
+  const cfg = J.settings || {};
+  const pay = el("textarea", { id: "set-payto", class: "field area", rows: "4", maxlength: "600", "aria-label": "How to pay" });
+  pay.value = cfg.payTo || "";
+  const rows = planList().map((p) => ({
+    p,
+    name: el("input", { type: "text", class: "field", maxlength: "30", value: p.name, "aria-label": "Plan name" }),
+    days: el("input", { type: "text", class: "field", inputmode: "numeric", value: String(p.days), "aria-label": "Days" }),
+    price: el("input", { type: "text", class: "field", inputmode: "numeric", value: String(p.price), "aria-label": "Price in naira" })
+  }));
+  const msg = msgLine();
+  const save = el("button", { type: "button", class: "btn primary", id: "set-save", text: "Save", onclick: async () => {
+    const plans = [];
+    for (const r of rows) {
+      const nm = r.name.value.trim(), d = r.days.value.trim(), pr = r.price.value.trim();
+      if (!nm || !/^\d{1,3}$/.test(d) || Number(d) < 1 || Number(d) > 366 || !/^\d{1,7}$/.test(pr)) return say(msg, "Each plan needs a name, days (1 to 366) and a price in whole naira.", true);
+      plans.push({ id: r.p.id, name: nm, days: Number(d), price: Number(pr) });
+    }
+    save.disabled = true;
+    try {
+      const next = { payTo: pay.value.trim().slice(0, 600), plans, updatedAt: Date.now() };
+      await wait(J.be.set("settings/app", next));
+      J.settings = next;
+      say(msg, "Saved. Students see this on the Subscribe screen.");
+    } catch (x) { say(msg, errText(x), true); }
+    save.disabled = false;
+  } });
+  return el("section", { class: "stack", id: "plan-form" },
+    el("div", { class: "block-head" }, el("h2", { text: "How students pay" })),
+    el("label", { for: "set-payto", text: "Payment details students see (account name, number, bank)" }), pay,
+    rows.map((r) => el("div", { class: "person" }, el("label", { text: "Plan name" }), r.name, el("label", { text: "Days" }), r.days, el("label", { text: "Price (₦)" }), r.price)),
+    el("div", { class: "row" }, save), msg);
+}
+async function adminEarnings() {
+  const pays = await wait(J.be.list("payments"));
+  const good = pays.filter((p) => p.data.status === "approved" && typeof p.data.credited === "number" && typeof p.data.decidedAt === "number");
+  const waiting = pays.filter((p) => p.data.status === "pending");
+  const monthOf = (ts) => { const d = new Date(ts); return d.getFullYear() * 12 + d.getMonth(); };
+  const label = (m) => new Date(Math.floor(m / 12), m % 12, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  const by = new Map();
+  good.forEach((p) => { const m = monthOf(p.data.decidedAt), b = by.get(m) || { sum: 0, n: 0, plans: new Map() }; b.sum += p.data.credited; b.n++; b.plans.set(p.data.planName || p.data.plan, (b.plans.get(p.data.planName || p.data.plan) || 0) + 1); by.set(m, b); });
+  const now = monthOf(Date.now()), cur = by.get(now) || { sum: 0, n: 0, plans: new Map() };
+  const months = [];
+  for (let m = now - 1; m > now - 7; m--) if (by.has(m)) months.push(m);
+  const all = good.reduce((a, p) => a + p.data.credited, 0);
+  return [
+    el("section", { class: "block", id: "earn-now" },
+      el("p", { class: "muted small-text", text: label(now) }),
+      el("p", { class: "bigfig", id: "earn-total", text: naira(cur.sum) }),
+      el("p", { class: "note", text: plural(cur.n, "confirmed payment") + (cur.plans.size ? ": " + [...cur.plans].map(([k, v]) => v + " × " + k).join(", ") : ".") })),
+    el("p", { class: "note", id: "earn-wait", text: waiting.length ? plural(waiting.length, "payment") + " waiting for you, not counted yet (they typed about " + naira(waiting.reduce((a, p) => a + (p.data.amount || 0), 0)) + ")." : "No payments waiting." }),
+    months.length ? el("div", { class: "stack" }, el("div", { class: "block-head" }, el("h2", { text: "Earlier months" })),
+      months.map((m) => el("div", { class: "person", "data-month": String(m) }, el("strong", { text: label(m) }), el("span", { text: naira(by.get(m).sum) + " · " + plural(by.get(m).n, "payment") })))) : null,
+    el("p", { class: "note", text: "All confirmed payments so far: " + naira(all) + ". These figures count the payments you approved here, not your wallet balance." })
+  ];
+}
+
 jBoot();
 </script>
 
